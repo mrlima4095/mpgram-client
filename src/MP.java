@@ -1249,8 +1249,8 @@ public class MP
 		cancelCmd = new Command(L[LCancel], Command.CANCEL, 26);
 		goCmd = new Command(L[LOk], Command.OK, 1);
 		copyCmd = new Command(L[LCopy], Command.OK, 1);
-		downloadInappCmd = new Command(L[LInApp], Command.OK, 0);
-		downloadBrowserCmd = new Command(L[LWithBrowser], Command.CANCEL, 1);
+		downloadInappCmd = new Command(L[LInApp], Command.SCREEN, 0);
+		downloadBrowserCmd = new Command(L[LWithBrowser], Command.SCREEN, 1);
 		cancelDownloadCmd = new Command(L[LCancel], Command.CANCEL, 1);
 		okDownloadCmd = new Command(L[LOk], Command.CANCEL, 1);
 		notificationOpenCmd = new Command(L[LOpen], Command.OK, 0);
@@ -2013,6 +2013,9 @@ public class MP
 				}
 			} finally {
 				sending = false;
+				if (current instanceof MPChat) {
+					((MPChat) current).updateSending();
+				}
 			}
 			break;
 		}
@@ -2432,6 +2435,9 @@ public class MP
 				display(errorAlert(e), current);
 			} finally {
 				sending = false;
+				if (current instanceof MPChat) {
+					((MPChat) current).updateSending();
+				}
 				if (form.getTicker() == ticker) {
 					form.setTicker(null);
 				}
@@ -2495,6 +2501,9 @@ public class MP
 				display(errorAlert(e), current);
 			} finally {
 				sending = false;
+				if (current instanceof MPChat) {
+					((MPChat) current).updateSending();
+				}
 			}
 			break;
 		}
@@ -3216,6 +3225,9 @@ public class MP
 				display(errorAlert(e), current);
 			} finally {
 				sending = false;
+				if (current instanceof MPChat) {
+					((MPChat) current).updateSending();
+				}
 			}
 			break;
 		}
@@ -4644,6 +4656,10 @@ public class MP
 				synchronized (this) {
 					if (sending) return;
 					sending = true;
+
+					if (current instanceof MPChat) {
+						((MPChat) current).updateSending();
+					}
 				}
 
 				display(loadingAlert(L[LSending]), d);
@@ -5142,6 +5158,11 @@ public class MP
 			if (c == recorderSendCmd) {
 				closeVoiceRecorder();
 				MP.sending = true;
+
+				if (current instanceof MPChat) {
+					((MPChat) current).updateSending();
+				}
+
 				start(RUN_SEND_MESSAGE, new Object[] { "", writeTo, replyTo, null, recordPath, new boolean[] { false, false, true }, null, null });
 				return;
 			}
@@ -5181,6 +5202,10 @@ public class MP
 			}
 			if (c == cancelUploadCmd) {
 				sending = false;
+
+				if (current instanceof MPChat) {
+					((MPChat) current).updateSending();
+				}
 				return;
 			}
 			if (c == okDownloadCmd) {
@@ -5313,6 +5338,16 @@ public class MP
 				return;
 			}
 			if (c == openImageCmd) {
+				if (current instanceof ChatInfoForm) {
+					// show avatar
+					String id = ((ChatInfoForm) current).id;
+					if (useView) {
+						display(new ViewCanvas(id, null));
+					} else {
+						browseUser(FILE_URL + "?ava=" + id);
+					}
+					return;
+				}
 				String[] s = (String[]) ((MPForm) current).urls.get(item);
 				if (s == null) return;
 				if (useView) {
@@ -5371,6 +5406,10 @@ public class MP
 				synchronized (this) {
 					if (sending) return;
 					sending = true;
+
+					if (current instanceof MPChat) {
+						((MPChat) current).updateSending();
+					}
 				}
 
 				if (reopenChat || !longpoll) {
@@ -5426,6 +5465,10 @@ public class MP
 			synchronized (this) {
 				if (sending) return;
 				sending = true;
+
+				if (current instanceof MPChat) {
+					((MPChat) current).updateSending();
+				}
 			}
 
 			display(loadingAlert(L[LSending]), current);
@@ -6465,6 +6508,7 @@ public class MP
 					a.setString(L[LChooseDownloadMethod_Alert]);
 					a.addCommand(downloadInappCmd);
 					a.addCommand(downloadBrowserCmd);
+					a.addCommand(cancelCmd);
 					a.setCommandListener(this);
 					display(a, current);
 					return;
