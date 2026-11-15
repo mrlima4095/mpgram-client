@@ -72,12 +72,16 @@ public interface Constants {
 
 	// URLs
 	String DEFAULT_INSTANCE_URL = "http://mp.nnproject.cc/";
+	String DEFAULT_HTTPS_INSTANCE_URL = "https://mp.nnproject.cc/";
 	String API_URL = "api.php";
 	String AVA_URL = "ava.php";
 	String FILE_URL = "file.php";
 	String VOICE_URL = "voice.php";
 	String OTA_URL = "http://nnproject.cc/mp/upd.php";
 	String EMOJI_URL = "http://d.nnproject.cc/mp/e/";
+
+	String SYMEXT = "cc.nnproject.symbianext.";
+	String IPC_ID = "mpgram";
 
 	String API_VERSION = "12";
 	

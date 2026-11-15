@@ -175,6 +175,9 @@ public class MP
 	private static String notificationAlertPeerId;
 	private static Displayable notificationReturnScreen;
 
+	static int launchInstance;
+	static boolean launchHandled;
+
 	private static String version;
 
 	// region Settings
@@ -259,6 +262,7 @@ public class MP
 	private static String lastDownloadPath;
 	static String lastUploadPath;
 	static int playMethod; // 0: stream, 1: write to file
+	static boolean bufferedRecord;
 //#endif
 	private static boolean playlistDirection = true;
 	static boolean time12;
@@ -287,6 +291,8 @@ public class MP
 //#ifndef NO_CHAT_CANVAS
 	static boolean needsBackspace; // for nokiaui text editor usability on touch and type devices without softkeys
 //#endif
+	static boolean symbian3;
+	static boolean symbianext;
 
 	// endregion Settings
 
@@ -794,7 +800,20 @@ public class MP
 
 	private void start()  {
 		paused = false;
-		if (midlet != null) return;
+		if (midlet != null) {
+			String p = System.getProperty("com.nokia.mid.cmdline.instance");
+			if (p != null) {
+				int i = Integer.parseInt(p);
+				if (i <= launchInstance) return;
+				launchInstance = i;
+				handleLaunch(true);
+			} else {
+				p = System.getProperty(SYMEXT + "getGlobalData:" + IPC_ID + "_launchUrl");
+				if (p == null || p.length() == 0) return;
+				handleLaunch(true);
+			}
+			return;
+		}
 		if (host == null) throw new IllegalStateException("MPGram host MIDlet is not set");
 		midlet = this;
 
@@ -823,15 +842,19 @@ public class MP
 					switch (v.charAt(2)) {
 					case '2':
 						systemName = (p.startsWith("Nokia") && p.indexOf("java_build_version=2.2") != -1) ? "Symbian Anna" : "Symbian^3";
+						symbian3 = true;
 						break;
 					case '3':
 						systemName = "Symbian Belle";
+						symbian3 = true;
 						break;
 					case '4':
 						systemName = "Symbian Belle FP1";
+						symbian3 = true;
 						break;
 					case '5':
 						systemName = "Symbian Belle FP2";
+						symbian3 = true;
 						break;
 					default:
 						systemName = "S60 5th Edition";
@@ -876,6 +899,12 @@ public class MP
 				|| checkClass("com.symbian.lcdjava.io.File");
 		if (symbian && systemName == null) {
 			systemName = "Symbian";
+		}
+
+		symbianext = System.getProperty(SYMEXT + "version") != null;
+		v = System.getProperty(SYMEXT + "checkTLS12");
+		if (v != null && !"false".equals(v)) {
+			instanceUrl = DEFAULT_HTTPS_INSTANCE_URL;
 		}
 
 		boolean s40 = false;
@@ -971,6 +1000,7 @@ public class MP
 //#ifndef NO_FILE
 //		chunkedUpload = (!symbian || anna) && (!s40 || checkClass("javax.microedition.location.Location"));
 		if (blackberry) textMethod = 3;
+		bufferedRecord = s40;
 //#endif
 
 //#ifndef NO_CHAT_CANVAS
@@ -1074,6 +1104,7 @@ public class MP
 			lastDownloadPath = j.getString("lastDownloadPath", lastDownloadPath);
 			lastUploadPath = j.getString("lastUploadPath", lastUploadPath);
 			playMethod = j.getInt("playMethod", playMethod);
+			bufferedRecord = j.getBoolean("bufferedRecord", bufferedRecord);
 //#endif
 			longpoll = j.getBoolean("longpoll", longpoll);
 			playlistDirection = j.getBoolean("playlistDirection", playlistDirection);
@@ -1452,7 +1483,7 @@ public class MP
 		case RUN_VALIDATE_AUTH: {
 			authenticationCancelled = false;
 			String s = instanceUrl;
-			if (param == null && s.endsWith(".nnchan.ru/") && !"ru".equals(lang)) {
+			if (param == null && s.endsWith(".nnchan.ru/") /*&& !"ru".equals(lang)*/) {
 				int i = s.indexOf(".nnchan.ru");
 				instanceUrl = s.substring(0, i) + ".nnproject.cc/";
 				writeAuth();
@@ -1479,10 +1510,13 @@ public class MP
 				} catch (Exception ignored) {}
 
 				openLoad(mainDisplayable = mainChatsList());
-				if (param != null) {
-					writeAuth();
-				} else {
-					start(RUN_CHECK_OTA, null);
+
+				if (!handleLaunch(false)) {
+					if (param != null) {
+						writeAuth();
+					} else {
+						start(RUN_CHECK_OTA, null);
+					}
 				}
 
 				if (!economyMode && (keepAlive || notifications))
@@ -1887,7 +1921,7 @@ public class MP
 				String writeTo = (String) ((Object[]) param)[1];
 				String replyTo = (String) ((Object[]) param)[2];
 				String edit = (String) ((Object[]) param)[3];
-				String file = (String) ((Object[]) param)[4];
+				Object file = ((Object[]) param)[4];
 				String fwdPeer = (String) ((Object[]) param)[6];
 				String fwdMsg = (String) ((Object[]) param)[7];
 //#ifndef NO_CHAT_CANVAS
@@ -1912,7 +1946,7 @@ public class MP
 				} catch (Exception ignored) {}
 //#endif
 
-				if (file != null && file.length() <= 8) {
+				if (file instanceof String && ((String) file).length() <= 8) {
 					file = null;
 				}
 				StringBuffer sb;
@@ -3171,16 +3205,20 @@ public class MP
 					recordAlert = null;
 					return;
 				}
-				o = getAudioCacheDir().concat("temp".concat(o));
-				FileConnection fc = (FileConnection) Connector.open(o);
-				try {
-					if (fc.exists()) fc.delete();
-					fc.create();
-				} finally {
-					fc.close();
+				if (bufferedRecord) {
+					r.setRecordStream(voiceBuffer = new VoiceBufferStream("temp".concat(o)));
+				} else {
+					o = getAudioCacheDir().concat("temp".concat(o));
+					FileConnection fc = (FileConnection) Connector.open(o);
+					try {
+						if (fc.exists()) fc.delete();
+						fc.create();
+					} finally {
+						fc.close();
+					}
+					Thread.sleep(100);
+					r.setRecordLocation(recordPath = o);
 				}
-				Thread.sleep(100);
-				r.setRecordLocation(recordPath = o);
 				p.addPlayerListener(midlet);
 			} catch (Exception e) {
 				display(errorAlert(L[LRecorderInitFailed_Alert] + " \n" + e), null);
@@ -4229,6 +4267,7 @@ public class MP
 								L[LUseUnicode],
 //#ifndef NO_FILE
 								L[LPartialUpload],
+								"Buffered voice recording" // TODO unlocalized
 //#endif
 						}, null);
 						advChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
@@ -4246,7 +4285,8 @@ public class MP
 						advChoice.setSelectedIndex(i++, keepAlive);
 						advChoice.setSelectedIndex(i++, utf);
 //#ifndef NO_FILE
-						advChoice.setSelectedIndex(i, chunkedUpload);
+						advChoice.setSelectedIndex(i++, chunkedUpload);
+						advChoice.setSelectedIndex(i, bufferedRecord);
 //#endif
 
 						// images
@@ -4463,7 +4503,8 @@ public class MP
 						keepAlive = advChoice.isSelected(i++);
 						utf = advChoice.isSelected(i++);
 //#ifndef NO_FILE
-						chunkedUpload = advChoice.isSelected(i);
+						chunkedUpload = advChoice.isSelected(i++);
+						bufferedRecord = advChoice.isSelected(i);
 //#endif
 
 						i = 0;
@@ -5138,6 +5179,7 @@ public class MP
 				} catch (Exception e) {
 					closeVoiceRecorder();
 					display(errorAlert(e), null);
+					voiceBuffer = null;
 				}
 				return;
 			}
@@ -5153,6 +5195,7 @@ public class MP
 			}
 			if (c == recorderCloseCmd) {
 				closeVoiceRecorder();
+				voiceBuffer = null;
 				return;
 			}
 			if (c == recorderSendCmd) {
@@ -5163,7 +5206,8 @@ public class MP
 					((MPChat) current).updateSending();
 				}
 
-				start(RUN_SEND_MESSAGE, new Object[] { "", writeTo, replyTo, null, recordPath, new boolean[] { false, false, true }, null, null });
+				start(RUN_SEND_MESSAGE, new Object[] { "", writeTo, replyTo, null, voiceBuffer != null ? (Object) voiceBuffer : recordPath, new boolean[] { false, false, true }, null, null });
+				voiceBuffer = null;
 				return;
 			}
 		}
@@ -5596,10 +5640,12 @@ public class MP
 				} catch (Exception e) {
 					closeVoiceRecorder();
 					display(errorAlert(e), null);
+					voiceBuffer = null;
 				}
 				return;
 			} else if (PlayerListener.ERROR.equals(event)) {
 				closeVoiceRecorder();
+				voiceBuffer = null;
 				return;
 			}
 			return;
@@ -5882,6 +5928,7 @@ public class MP
 	private static Player recordPlayer;
 	private static Control recordControl;
 	private static String recordPath;
+	private static VoiceBufferStream voiceBuffer;
 
 	static void openVoiceRecorder(String peerId, String reply) {
 		if (!voiceConversion) {
@@ -6811,7 +6858,7 @@ public class MP
 			if (url.indexOf(':') == -1) {
 				url = "http://".concat(url);
 			}
-			if (symbianJrt && System.getProperty("forcedomain") != null) {
+			if (symbian3 && System.getProperty("forcedomain") != null) {
 				if (url.startsWith("http")) {
 					if (System.getProperty("asd") != null) {
 						// workaround specifically for my e7 because "services" app doesn't work there
@@ -6858,6 +6905,26 @@ public class MP
 		}
 		if (host instanceof Host && ((Host) host).openSharedLink(url)) {
 			return;
+		}
+		if (url.startsWith("https://github.com/") || url.startsWith("http://github.com/") || url.startsWith("github.com/")) {
+			if (symbianext) {
+				String uid = System.getProperty(SYMEXT + "getMidletUid:GH2ME;nnproject");
+				if (uid != null) {
+					if ("true".equals(System.getProperty(SYMEXT + "isAppRunning:".concat(uid)))) {
+						System.getProperty(SYMEXT + "setGlobalData:gh2me_launchUrl;" + url);
+						if ("0".equals(System.getProperty(SYMEXT + "bringMidletToForeground:GH2ME;nnproject"))) {
+							return;
+						}
+					} else if ("0".equals(System.getProperty(SYMEXT + "launchMidlet:GH2ME;nnproject;1;-Durl=" + url))) {
+						return;
+					}
+
+				}
+			} else if (symbian3) {
+				try {
+					midlet.browse("localapp://jam/launch?midlet-name=GH2ME;midlet-vendor=nnproject;url=" + url(url) + ";launchfrom=mpgram");
+				} catch (Exception ignored) {}
+			}
 		}
 		if (ask) {
 			MP.confirm(RUN_OPEN_URL, url, null, L[LOpenThisLink_Alert] + " \n\n" + url);
@@ -7149,6 +7216,51 @@ public class MP
 		return url.startsWith("tg://");
 	}
 
+	static synchronized boolean handleLaunch(boolean restart) {
+		if (restart && !launchHandled) return false;
+		if (selfId == null) return false;
+		launchHandled = true;
+		try {
+			String cmd = System.getProperty("com.nokia.mid.cmdline.instance");
+			String url = null;
+			if (cmd != null) {
+				launchInstance = Integer.parseInt(cmd);
+			} else {
+				url = System.getProperty(SYMEXT + "getGlobalData:" + IPC_ID + "_launchUrl");
+				if (url != null && url.length() != 0) {
+					System.getProperty(SYMEXT + "setGlobalData:" + IPC_ID + "_launchUrl;");
+				} else {
+					url = null;
+				}
+			}
+
+			if (url == null) {
+				cmd = System.getProperty("com.nokia.mid.cmdline");
+				if (cmd == null) {
+					cmd = System.getProperty("launchcmd");
+				}
+				if ("empty=1".equals(cmd)) cmd = "";
+
+				if (cmd != null && cmd.length() != 0) {
+					int i = cmd.indexOf("url=");
+					if (i != -1) {
+						int j = cmd.indexOf(';', i + 4);
+						url = cmd.substring(i + 4, j == -1 ? cmd.length() : j).trim();
+					}
+				}
+			}
+
+			if (url == null || url.length() == 0) {
+				url = System.getProperty("url");
+			}
+
+			if (url != null && url.length() != 0) {
+				return handleDeepLink(url, true);
+			}
+		} catch (Exception ignored) {}
+		return false;
+	}
+
 	// endregion
 
 	// region Networking
@@ -7232,7 +7344,7 @@ public class MP
 	}
 
 //#ifndef NO_FILE
-	static void postMessage(String url, String fileUrl, String text, Alert alert, boolean delete) throws IOException {
+	static void postMessage(String url, Object fileSrc, String text, Alert alert, boolean delete) throws IOException {
 		HttpConnection http = null;
 		InputStream httpIn = null;
 
@@ -7280,12 +7392,16 @@ public class MP
 //			if (text != null) {
 //				contentLength += 43 + 10 + boundaryLength + text.getBytes("UTF-8").length;
 //			}
-			if (fileUrl != null) {
+			if (fileSrc != null) {
 				if (chunkedUpload) {
 					http.setRequestProperty("Transfer-Encoding", "chunked");
 				}
-				file = (FileConnection) Connector.open(fileUrl);
-				fileTotal = (int) file.fileSize();
+				if (fileSrc instanceof VoiceBufferStream) {
+					fileTotal = ((VoiceBufferStream) fileSrc).count();
+				} else {
+					file = (FileConnection) Connector.open((String) fileSrc);
+					fileTotal = (int) file.fileSize();
+				}
 //				contentLength += 55 + 1 + 10 + boundaryLength + file.getName().getBytes("UTF-8").length + fileTotal;
 			}
 //			contentLength += boundaryLength + 4;
@@ -7306,40 +7422,64 @@ public class MP
 				}
 
 				if (!sending) throw cancelException;
-				if (fileUrl != null) {
-					InputStream fileIn = file.openInputStream();
-
+				if (fileSrc != null) {
 					if (alert != null && fileTotal != 0) {
 						display(alert, current);
 					} else {
 						gauge = null;
 					}
 
-					try {
-						httpOut.write(DASHDASH);
-						httpOut.write(boundary.getBytes());
-						httpOut.write(CRLF);
-						httpOut.write("Content-Disposition: form-data; name=\"file\"; filename=\"".getBytes());
+					httpOut.write(DASHDASH);
+					httpOut.write(boundary.getBytes());
+					httpOut.write(CRLF);
+					httpOut.write("Content-Disposition: form-data; name=\"file\"; filename=\"".getBytes());
+					if (file != null) {
 						httpOut.write(file.getName().getBytes("UTF-8"));
-						httpOut.write((byte) '"');
-						httpOut.write(CRLF);
-						httpOut.write(CRLF);
-						byte[] b = new byte[4096];
-						int i;
-						while ((i = fileIn.read(b)) != -1) {
-							httpOut.write(b, 0, i);
+					} else {
+						httpOut.write(((VoiceBufferStream) fileSrc).name.getBytes("UTF-8"));
+					}
+					httpOut.write((byte) '"');
+					httpOut.write(CRLF);
+					httpOut.write(CRLF);
+					if (file != null) {
+						InputStream fileIn = file.openInputStream();
+
+						try {
+							byte[] b = new byte[4096];
+							int i;
+							while ((i = fileIn.read(b)) != -1) {
+								httpOut.write(b, 0, i);
+								if (chunkedUpload) {
+									httpOut.flush();
+								}
+								fileSent += i;
+								if (gauge != null) {
+									gauge.setValue(Math.min((fileSent * 100) / fileTotal, 100));
+								}
+								if (!sending) throw cancelException;
+							}
+							httpOut.write(CRLF);
+						} finally {
+							fileIn.close();
+						}
+					} else {
+						// voice buffer
+						byte[] b = ((VoiceBufferStream) fileSrc).data();
+						while (fileSent < fileTotal) {
+							int m = fileTotal - fileSent;
+							if (m > 4096) m = 4096;
+
+							httpOut.write(b, fileSent, m);
 							if (chunkedUpload) {
 								httpOut.flush();
 							}
-							fileSent += i;
+							fileSent += m;
 							if (gauge != null) {
 								gauge.setValue(Math.min((fileSent * 100) / fileTotal, 100));
 							}
 							if (!sending) throw cancelException;
 						}
 						httpOut.write(CRLF);
-					} finally {
-						fileIn.close();
 					}
 				}
 
@@ -8219,6 +8359,7 @@ public class MP
 		j.put("lastDownloadPath", lastDownloadPath);
 		j.put("lastUploadPath", lastUploadPath);
 		j.put("playMethod", playMethod);
+		j.put("bufferedRecord", bufferedRecord);
 //#endif
 		j.put("longpoll", longpoll);
 		j.put("playlistDirection", playlistDirection);
