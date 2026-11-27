@@ -329,7 +329,10 @@
 	"License": "Publicat sota la llicència MIT.\nDrets d'autor (C) %",
 	"ImagelibLicense": "Conté parts de la biblioteca d'imatges TUBE42, amb llicència LGPL.\nDrets d'autor (C) %",
 	"GNUClasspathLicense": "Conté parts de GNU Classpath, amb llicència GPL v2\nDrets d'autor (C) %",
- 	
+	"Shortcuts_Title": "Shortcuts", // Untranslated
+	"ChatShortcutsHelp": "1: Search messages\n2: Scroll up\n3: Chat info\n4: Write message\n6: Refresh\n8: Scroll down\nLeft arrow: Reply to selected message\nCall: Send", // Untranslated
+	"DialogsShortcutsHelp": "1: Search chats\n2: Scroll up\n3: Folders\n4: Contacts\n6: Refresh\n8: Scroll down\n9: Open by link", // Untranslated
+	
 	// Write form
 	"Reply_Title": "Respon",
 	"Write_Title": "Escriu",
@@ -345,6 +348,8 @@
 	"EnableHTMLFormatting": "Activa formatació HTML",
 	"TextField_Hint": "Escriu un missatge...",
 	"Clear": "Esborra",
+	"ForwardTo_Title": "Forward to...", // Untranslated
+	"Share_Title": "Share...", // Untranslated
 	
 	// Alert messages
 	"MessageSent_Alert": "Missatge enviat",
@@ -425,8 +430,8 @@
 	"VoiceMessage": "Missatge de veu",
 	"AnonymousPoll": "Anonymous Poll", // Untranslated
 	"FinalResults": "Final results", // Untranslated
-	"Vote": "Vote", // Untranslated
-	"ViewResults": "View results", // Untranslated
+	"Vote": "VOTE", // Untranslated
+	"ViewResults": "VIEW RESULTS", // Untranslated
 	"NoVotes": "No votes", // Untranslated
 	"_vote": " vote", // Untranslated
 	"_votes": " votes", // Untranslated
@@ -471,7 +476,7 @@
 	"Volume": "Volum",
 	"TogglePlaylistOrder": "Commuta ordre",
 	"VoiceMessageFrom": "Missatge de veu de %",
-	
+
 	// Profile/chat info
 	"Online": "en línia",
 	"Offline": "fora de línia",
@@ -519,5 +524,8 @@
 	
 	"_voiceMessage": " missatge de veu",
 	"_voiceMessages": " missatges de veu",
-	"_voiceMessages2": ""
+	"_voiceMessages2": "",
+
+	// end of file
+	"_": ""
 }

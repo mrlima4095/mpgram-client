@@ -426,6 +426,7 @@ public class MP
 	static Command cancelCmd;
 	static Command goCmd;
 	static Command copyCmd;
+	static Command shareCmd;
 	static Command downloadInappCmd;
 	static Command downloadBrowserCmd;
 	static Command cancelDownloadCmd;
@@ -807,7 +808,7 @@ public class MP
 				if (i <= launchInstance) return;
 				launchInstance = i;
 				handleLaunch(true);
-			} else {
+			} else if (symbianext) {
 				p = System.getProperty(SYMEXT + "getGlobalData:" + IPC_ID + "_launchUrl");
 				if (p == null || p.length() == 0) return;
 				handleLaunch(true);
@@ -902,6 +903,9 @@ public class MP
 		}
 
 		symbianext = System.getProperty(SYMEXT + "version") != null;
+		if (symbianext) {
+			System.getProperty(SYMEXT + "createGlobalData:" + IPC_ID + "_launchUrl");
+		}
 		v = System.getProperty(SYMEXT + "checkTLS12");
 		if (v != null && !"false".equals(v)) {
 			instanceUrl = DEFAULT_HTTPS_INSTANCE_URL;
@@ -1144,6 +1148,7 @@ public class MP
 		if (user == null) {
 			try {
 				user = host.getAppProperty("MPGram-User");
+				if (user == null) user = host.getAppProperty("mpgram-user");
 			} catch (Exception ignored) {}
 		}
 
@@ -1280,6 +1285,7 @@ public class MP
 		cancelCmd = new Command(L[LCancel], Command.CANCEL, 26);
 		goCmd = new Command(L[LOk], Command.OK, 1);
 		copyCmd = new Command(L[LCopy], Command.OK, 1);
+		shareCmd = new Command(L[LShare], Command.SCREEN, 3);
 		downloadInappCmd = new Command(L[LInApp], Command.SCREEN, 0);
 		downloadBrowserCmd = new Command(L[LWithBrowser], Command.SCREEN, 1);
 		cancelDownloadCmd = new Command(L[LCancel], Command.CANCEL, 1);
@@ -1486,8 +1492,10 @@ public class MP
 			if (param == null && s.endsWith(".nnchan.ru/") /*&& !"ru".equals(lang)*/) {
 				int i = s.indexOf(".nnchan.ru");
 				instanceUrl = s.substring(0, i) + ".nnproject.cc/";
+				if (instanceField != null) instanceField.setString(instanceUrl);
 				writeAuth();
 			}
+
 			Displayable returnTo = param == null ? authForm : current;
 			Alert alert = loadingAlert(L[LAuthorizing]);
 			if (param == null) {
@@ -1497,6 +1505,7 @@ public class MP
 				alert.setCommandListener(this);
 			}
 			display(alert, param == null ? null : returnTo);
+
 			try {
 				selfId = ((JSONObject) api("me&status=1")).getString("id");
 				if (authenticationCancelled) break;
@@ -1685,7 +1694,7 @@ public class MP
 							}
 							if (img == null) {
 								try {
-									byte[] b = get(url);
+									byte[] b = getUniversal(url);
 //#ifndef NO_AVATARS
 									if (recordName != null) {
 										// save avatar to storage cache
@@ -2886,6 +2895,10 @@ public class MP
 						if (blackberry && blackberryNetwork == 1) {
 							url.append(";deviceside=true;interface=wifi");
 						}
+						if (symbian && !symbianJrt && url.charAt(4) == 's') {
+							// 9.2 and earlier do not support https protocol in jsr135
+							url.deleteCharAt(4);
+						}
 						p = Manager.createPlayer(url.toString());
 					}
 				}
@@ -3106,6 +3119,10 @@ public class MP
 					} else { // pass url
 						if (blackberry && blackberryNetwork == 1) {
 							url.append(";deviceside=true;interface=wifi");
+						}
+						if (symbian && !symbianJrt && url.charAt(4) == 's') {
+							// 9.2 and earlier do not support https protocol in jsr135
+							url.deleteCharAt(4);
 						}
 						p = Manager.createPlayer(url.toString());
 					}
@@ -3562,7 +3579,7 @@ public class MP
 
 					display(loadingAlert(L[LLoading]), current);
 					//noinspection DataFlowIssue
-					start(RUN_BAN_MEMBER, new String[]{((ChatsList) d).peerId, null, id});
+					start(RUN_BAN_MEMBER, new String[] { ((ChatsList) d).peerId, null, id });
 					return;
 				}
 			}
@@ -3590,7 +3607,7 @@ public class MP
 			}
 			if (c == writeCmd) {
 				int r = ((MPChat) d).topMsgId();
-				display(writeForm(((MPChat) d).id(), r == 0 ? null : Integer.toString(r), "", null, null, null));
+				display(writeForm(((MPChat) d).id(), r == 0 ? null : Integer.toString(r), "", null));
 				return;
 			}
 			if (c == searchMsgCmd) {
@@ -4551,7 +4568,7 @@ public class MP
 //#ifndef NO_NOTIFY
 						|| d == settingsNotifForm
 //#endif
-						) {
+				) {
 					display(settingsForm, true);
 					return;
 				}
@@ -4607,7 +4624,7 @@ public class MP
 
 				for (int i = 0; i < langs.length; ++i) {
 					String s = langs[i];
-					String lang = s.substring(s.lastIndexOf('[')+1,s.lastIndexOf(']'));
+					String lang = s.substring(s.lastIndexOf('[') + 1, s.lastIndexOf(']'));
 					l.append(s, null);
 
 					for (int j = 0; j < inputLanguages.length; j++) {
@@ -4632,7 +4649,7 @@ public class MP
 				for (int i = 0; i < selected.length; ++i) {
 					if (selected[i]) {
 						String s = l.getString(i);
-						inputLanguages[k++] = s.substring(s.lastIndexOf('[')+1, s.lastIndexOf(']'));
+						inputLanguages[k++] = s.substring(s.lastIndexOf('[') + 1, s.lastIndexOf(']'));
 					}
 				}
 
@@ -4904,7 +4921,7 @@ public class MP
 //#ifndef NO_ZIP
 					+ "\n\n" + localizeFormatted(LGNUClasspathLicense, "1999-2004 Free Software Foundation, Inc.")
 //#endif
-					);
+			);
 			s.setFont(smallPlainFont);
 			s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
 			f.append(s);
@@ -5212,19 +5229,32 @@ public class MP
 			}
 		}
 //#endif
-//#ifndef NO_NOKIAUI
-		if (c == copyCmd) {
-			try {
-				if (checkClass("com.nokia.mid.ui.Clipboard")) {
-					//noinspection DataFlowIssue
-					NokiaAPI.copy(((TextBox) d).getString());
-					display(infoAlert(L[LTextCopied_Alert]), current);
-					return;
-				}
-			} catch (Throwable ignored) {}
-			return;
-		}
+		{ // copy dialog
+			if (c == shareCmd) {
+				String text = ((TextBox) d).getString();
+//#ifndef NO_CHAT_CANVAS
+				if (!legacyChatUI) {
+					openLoad(new ChatsCanvas(text, false));
+				} else
 //#endif
+				{
+					openLoad(new ChatsList(text, false));
+				}
+			}
+//#ifndef NO_NOKIAUI
+			if (c == copyCmd) {
+				try {
+					if (checkClass("com.nokia.mid.ui.Clipboard")) {
+						//noinspection DataFlowIssue
+						NokiaAPI.copy(((TextBox) d).getString());
+						display(infoAlert(L[LTextCopied_Alert]), current);
+						return;
+					}
+				} catch (Throwable ignored) {}
+				return;
+			}
+//#endif
+		}
 //#ifndef NO_FILE
 		{ // download dialog
 			if (c == downloadInappCmd) {
@@ -5358,7 +5388,7 @@ public class MP
 			if (c == replyMsgCmd) {
 				String[] s = (String[]) ((MPForm) current).urls.get(item);
 				if (s == null) return;
-				display(writeForm(((ChatForm) current).id, s[1], "", null, null, null));
+				display(writeForm(((ChatForm) current).id, s[1], "", null));
 				return;
 			}
 			if (c == forwardMsgCmd) {
@@ -5420,7 +5450,7 @@ public class MP
 			if (c == editMsgCmd) {
 				String[] s = (String[]) ((MPForm) current).urls.get(item);
 				if (s == null) return;
-				display(writeForm(s[0], null, (String) ((MPForm) current).urls.get(s[1]), s[1], null, null));
+				display(writeForm(s[0], null, (String) ((MPForm) current).urls.get(s[1]), s[1]));
 				return;
 			}
 			if (c == gotoMsgCmd) {
@@ -6254,7 +6284,11 @@ public class MP
 		return l;
 	}
 
-	static Form writeForm(String id, String reply, String text, String editId, String fwdPeerId, String fwdMsgId) {
+	static Form writeForm(String id, String reply, String text, String editId) {
+		return writeForm(id, reply, text, editId, null, null, null);
+	}
+
+	static Form writeForm(String id, String reply, String text, String editId, String fwdPeerId, String fwdMsgId, String file) {
 		writeTo = id;
 		replyTo = "0".equals(reply) ? null : reply;
 		edit = editId;
@@ -6518,6 +6552,7 @@ public class MP
 	static void copy(String title, String text) {
 		TextBox t = new TextBox(title, text, Math.max(2000, text.length() + 1), TextField.ANY);
 		t.addCommand(backCmd);
+		t.addCommand(shareCmd);
 //#ifndef NO_NOKIAUI
 		if (checkClass("com.nokia.mid.ui.Clipboard")) t.addCommand(copyCmd);
 //#endif
@@ -6686,7 +6721,7 @@ public class MP
 	}
 
 	static Alert alert(String title, String text, AlertType type) {
-		Alert a = new Alert(title == null ? (symbian ? L[Lmpgram] : "") : title);
+		Alert a = new Alert(title == null ? (symbian && !symbianJrt ? L[Lmpgram] : "") : title);
 		a.setType(type);
 		a.setString(text);
 		a.setTimeout(type == AlertType.ERROR ? 3000 : 1500);
@@ -6694,7 +6729,7 @@ public class MP
 	}
 
 	static Alert loadingAlert(String s) {
-		Alert a = new Alert(symbian ? L[Lmpgram] : "", s == null ? L[LLoading] : s, null, null);
+		Alert a = new Alert(symbian && !symbianJrt ? L[Lmpgram] : "", s == null ? L[LLoading] : s, null, null);
 		a.setCommandListener(midlet);
 		a.addCommand(Alert.DISMISS_COMMAND);
 		a.setIndicator(new Gauge(null, false, Gauge.INDEFINITE, Gauge.CONTINUOUS_RUNNING));
@@ -6908,17 +6943,16 @@ public class MP
 		}
 		if (url.startsWith("https://github.com/") || url.startsWith("http://github.com/") || url.startsWith("github.com/")) {
 			if (symbianext) {
-				String uid = System.getProperty(SYMEXT + "getMidletUid:GH2ME;nnproject");
-				if (uid != null) {
-					if ("true".equals(System.getProperty(SYMEXT + "isAppRunning:".concat(uid)))) {
+				String r = System.getProperty(SYMEXT + "getMidletSuiteVersion:GH2ME;nnproject");
+				if (r != null) { // TODO check version > 0.9.9
+					r = System.getProperty(SYMEXT + "launchMidlet:GH2ME;nnproject;1;-Durl=" + url);
+					if ("0".equals(r)) return;
+					if ("-11".equals(r)) {
 						System.getProperty(SYMEXT + "setGlobalData:gh2me_launchUrl;" + url);
 						if ("0".equals(System.getProperty(SYMEXT + "bringMidletToForeground:GH2ME;nnproject"))) {
 							return;
 						}
-					} else if ("0".equals(System.getProperty(SYMEXT + "launchMidlet:GH2ME;nnproject;1;-Durl=" + url))) {
-						return;
 					}
-
 				}
 			} else if (symbian3) {
 				try {
@@ -7219,6 +7253,7 @@ public class MP
 	static synchronized boolean handleLaunch(boolean restart) {
 		if (restart && !launchHandled) return false;
 		if (selfId == null) return false;
+
 		launchHandled = true;
 		try {
 			String cmd = System.getProperty("com.nokia.mid.cmdline.instance");
@@ -7255,6 +7290,33 @@ public class MP
 			}
 
 			if (url != null && url.length() != 0) {
+				if (url.startsWith("text:")) {
+					url = url.substring(5);
+//#ifndef NO_CHAT_CANVAS
+					if (!legacyChatUI) {
+						openLoad(new ChatsCanvas(url, false));
+					} else
+//#endif
+					{
+						openLoad(new ChatsList(url, false));
+					}
+					return true;
+				}
+				if (url.startsWith("file:")) {
+					if (!url.startsWith("file://")) {
+						// convert native path to jsr 75 url
+						url = "file:///".concat(url.substring(5).replace('\\', '/'));
+					}
+//#ifndef NO_CHAT_CANVAS
+					if (!legacyChatUI) {
+						openLoad(new ChatsCanvas(url, true));
+					} else
+//#endif
+					{
+						openLoad(new ChatsList(url, true));
+					}
+					return true;
+				}
 				return handleDeepLink(url, true);
 			}
 		} catch (Exception ignored) {}
@@ -7550,7 +7612,7 @@ public class MP
 		int j;
 		while ((j = in.read(buf, i, buf.length - i)) != -1) {
 			if ((i += j) >= buf.length) {
-				System.arraycopy(buf, 0, buf = new byte[i + 2048], 0, i);
+				System.arraycopy(buf, 0, buf = new byte[buf.length * 2], 0, i);
 			}
 		}
 		return new String(buf, 0, i, encoding);
@@ -8391,7 +8453,7 @@ public class MP
 	}
 
 	static void normalGc() {
-		System.gc();
+		if (playerState == 0 || currentPlayer == null) System.gc();
 	}
 
 	static void emergencyGc() {

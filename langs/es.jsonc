@@ -329,6 +329,9 @@
 	"License": "Released under the MIT license.\nCopyright (C) %", // Untranslated
 	"ImagelibLicense": "Contains parts of the TUBE42 imagelib, licensed under the LGPL.\nCopyright (C) %", // Untranslated
 	"GNUClasspathLicense": "Contains parts of GNU Classpath, licensed under the GPL v2\nCopyright (C) %", // Untranslated
+	"Shortcuts_Title": "Shortcuts", // Untranslated
+	"ChatShortcutsHelp": "1: Search messages\n2: Scroll up\n3: Chat info\n4: Write message\n6: Refresh\n8: Scroll down\nLeft arrow: Reply to selected message\nCall: Send", // Untranslated
+	"DialogsShortcutsHelp": "1: Search chats\n2: Scroll up\n3: Folders\n4: Contacts\n6: Refresh\n8: Scroll down\n9: Open by link", // Untranslated
 	
 	// Write form
 	"Reply_Title": "Respuesta",
@@ -345,6 +348,8 @@
 	"EnableHTMLFormatting": "HTML formato",
 	"TextField_Hint": "Escribe un mensaje...",
 	"Clear": "Eliminar",
+	"ForwardTo_Title": "Forward to...", // Untranslated
+	"Share_Title": "Share...", // Untranslated
 	
 	// Alert messages
 	"MessageSent_Alert": "Mensaje enviado",
@@ -425,8 +430,8 @@
 	"VoiceMessage": "Mensaje de voz",
 	"AnonymousPoll": "Anonymous Poll", // Untranslated
 	"FinalResults": "Final results", // Untranslated
-	"Vote": "Vote", // Untranslated
-	"ViewResults": "View results", // Untranslated
+	"Vote": "VOTE", // Untranslated
+	"ViewResults": "VIEW RESULTS", // Untranslated
 	"NoVotes": "No votes", // Untranslated
 	"_vote": " vote", // Untranslated
 	"_votes": " votes", // Untranslated
@@ -471,7 +476,7 @@
 	"Volume": "Volumen",
 	"TogglePlaylistOrder": "Alternar orden",
 	"VoiceMessageFrom": "Voice message from %", // Untranslated
-	
+
 	// Profile/chat info
 	"Online": "en linea",
 	"Offline": "apagado",
@@ -519,5 +524,8 @@
 	
 	"_voiceMessage": " mensaje de voz",
 	"_voiceMessages": " mensajes de voz",
-	"_voiceMessages2": ""
+	"_voiceMessages2": "",
+
+	// end of file
+	"_": ""
 }

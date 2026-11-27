@@ -329,6 +329,9 @@
 	"License": "Выпущено под лицензией MIT.\nCopyright (C) %",
 	"ImagelibLicense": "Содержит части TUBE42 imagelib, лицензированно под LGPL.\nCopyright (C) %",
 	"GNUClasspathLicense": "Содержит части GNU Classpath, лицензированно под GPL v2\nCopyright (C) %",
+	"Shortcuts_Title": "Горячие клавиши",
+	"ChatShortcutsHelp": "1: Поиск сообщений\n2: Прокрутка вверх\n3: Информация\n4: Написать сообщение\n6: Обновить\n8: Прокрутка вниз\nВлево: Ответить на выбранное сообщение\nЗвонок: Отправить",
+	"DialogsShortcutsHelp": "1: Поиск чатов\n2: Прокрутка вверх\n3: Папки\n4: Контакты\n6: Обновить\n8: Прокрутка вниз\n9: Ввести ссылку",
 	
 	// Write form
 	"Reply_Title": "Ответ",
@@ -345,6 +348,8 @@
 	"EnableHTMLFormatting": "HTML-форматирование",
 	"TextField_Hint": "Написать сообщение...",
 	"Clear": "Очистить",
+	"ForwardTo_Title": "Переслать...",
+	"Share_Title": "Поделиться...",
 	
 	// Alert messages
 	"MessageSent_Alert": "Сообщение отправлено",
@@ -384,7 +389,7 @@
 	"VoiceMessageRecorded_Alert": "Голосовое сообщение записано",
 	"DownloadFailed_Alert": "Не удалось скачать файл",
 	"MessageSendFailed_Alert": "Не удалось отправить сообщение",
-
+	
 	// Chat form
 	"ChatMedia_Title": "Медиафайлы",
 	"Search_TitlePrefix": "Поиск - ",
@@ -471,7 +476,7 @@
 	"Volume": "Громкость",
 	"TogglePlaylistOrder": "Поменять порядок воспр.",
 	"VoiceMessageFrom": "Голосовое сообщение от %",
-	
+
 	// Profile/chat info
 	"Online": "в сети",
 	"Offline": "не в сети",
@@ -519,5 +524,8 @@
 	
 	"_voiceMessage": " голосовое сообщение",
 	"_voiceMessages": " голосовых сообщения",
-	"_voiceMessages2": " голосовых сообщений"
+	"_voiceMessages2": " голосовых сообщений",
+
+	// end of file
+	"_": ""
 }

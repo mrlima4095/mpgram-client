@@ -386,10 +386,10 @@ abstract class MPCanvas extends Canvas implements LangConstants {
 		if (width != w) {
 			layoutStart = firstItem;
 			resized();
-			if (menuFocused) {
-				menuFitsOnScreen = h <= height;
-				menuScroll = 0;
-			}
+		}
+		if (menuFocused && (width != w || height != h)) {
+			menuFitsOnScreen = menuHeight <= h;
+			menuScroll = 0;
 		}
 		width = w; height = h;
 
@@ -1438,10 +1438,12 @@ abstract class MPCanvas extends Canvas implements LangConstants {
 	}
 
 	public void hideNotify() {
+		super.hideNotify();
 		closeMenu();
 	}
 
 	public void showNotify() {
+		super.showNotify();
 		skipRender = false;
 		repaint();
 	}

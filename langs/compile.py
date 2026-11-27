@@ -18,7 +18,7 @@ def load_jsonc(f,lines=None):
     return json.loads(cleaned)
 
 def escape(s: str):
-    return s.replace("\\", "\\\\").replace("\n", "\\n")
+    return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
 
 en_lines = []
 en_json = None
@@ -34,6 +34,7 @@ for s in en_json.keys():
         err=True
 
 if not err:
+    # write java constants
     with open("../src/LangConstants.java", "w") as f:
         f.write("// This is a generated file. Not intended for manual editing.\n")
         f.write("\n")
@@ -61,6 +62,7 @@ if not err:
 
         patch = "LocaleBase" in j
 
+        # write resource
         with open("../res/l/" + n[:-6], mode='w', encoding="utf-8") as f:
             if patch:
                 f.write("/l/")
@@ -82,7 +84,6 @@ if not err:
                     if s in j:
                         if j[s] == None:
                             f.write(escape(en_json[s]))
-                            #print("Missing key:", s)
                         else:
                             o = en_json[s]
                             t = j[s]
@@ -93,39 +94,42 @@ if not err:
                         f.write(escape(en_json[s]))
                         print("Missing key:", s)
                     f.write("\n")
-        
-        if not patch and len(lines) != len(en_lines):
-            print("Filling")
-            for k in en_json.keys():
-                if k in j.keys():
+
+        # regenerate source using en.jsonc as template
+        if not patch and n != "en.jsonc":
+            slavic = j["LocaleSlavicPlurals"] == "1" # maybe use ru as base
+            old_lines = lines
+            lines = []
+            for s in en_lines:
+                t = s.strip()
+                if len(t) == 0 or t == "{" or t == "}" or t.startswith("//"):
+                    lines.append(s)
                     continue
-                i = 0
-                for s in en_lines:
-                    if s.strip().startswith("//") and s.strip() != lines[i].strip():
-                        print(i, s.strip())
-                        #if lines[i].strip().startswith("//"):
-                        #    lines[i] = s
-                        #else:
-                        lines.insert(i, s)  
-                    elif s.strip() == "" and lines[i].strip() != "":
-                        lines.insert(i, s)
-                    elif s.strip().split(":")[0] == "\"" + k + "\"":
-                        print(i, s.strip())
-                        if k[0] == '_' and k[-1] == '2':
-                            lines.insert(i, s)
-                        elif n == 'en_gb.jsonc':
-                            lines.insert(i, s)
-                        else:
-                            lines.insert(i, s[:-1] + " // Untranslated\n")
+
+                key = t.split(":")[0].split("\"")[1]
+                if not key in j.keys(): # new entry
+                    print("Filled", key)
+                    if key == "_" or (key.endswith("_2") and not slavic):
+                        lines.append(s)
+                        continue
+                    lines.append(s[:-1] + " // Untranslated\n")
+                    continue
+
+                comment = s[s.rfind("\""):]
+                # find old comment
+                for p in old_lines:
+                    if "\"" + key + "\": " in p:
+                        comment = p[p.rfind("\""):]
+                        if key != "_" and comment.endswith("\"\n") and not "//" in comment:
+                            comment = comment[:-1] + ",\n"
                         break
-                    # elif s.strip()[-1] == ',' and lines[i].strip()[-1] != ',':
-                    #     if " // " in lines[i]:
-                    #         d = lines[i].split(" // ")
-                    #         if d[0][-1] == ',':
-                    #             lines[i] = lines[i][:-1] + ",\n"
-                    #     else:
-                    #         lines[i] = lines[i][:-1] + ",\n"
-                    i += 1
+
+                if "Untranslated" in comment and (not key.endswith("_2") or not slavic):
+                    if j[key] != en_json[key]:
+                        print("Updated", key)
+                    lines.append(s[:-1] + " // Untranslated\n")
+                else:
+                    lines.append(s[:s.index(":")] + ": \"" + escape(j[key]) + comment)
             
             with open(n, mode="w", encoding="utf-8") as f:
                 for s in lines:
