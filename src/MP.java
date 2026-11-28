@@ -74,6 +74,8 @@ public class MP
 		void openRedditLinkFromMPGram(String url);
 		/** Offers the URL to the host router before falling back to the device browser. */
 		boolean openSharedLink(String url);
+		/** Opens an external URL, letting the host apply its HTTPS proxy setting. */
+		boolean openExternalUrl(String url) throws javax.microedition.io.ConnectionNotFoundException;
 		boolean saveMPGramMessageAsNote(String text);
 		boolean saveMPGramSessionCodeAsNote(String text);
 	}
@@ -6908,7 +6910,9 @@ public class MP
 //					}
 //				}
 			}
-			if (host.platformRequest(url)) destroyApp(true);
+			if (host instanceof Host) {
+				if (((Host) host).openExternalUrl(url)) destroyApp(true);
+			} else if (host.platformRequest(url)) destroyApp(true);
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
