@@ -607,6 +607,146 @@ public class MP
 		}
 	}
 
+	/** Shows MPGram about screen (used by host). */
+	public static void openAboutFromHost(MIDlet app, Runnable onExit) {
+		open(app, onExit);
+		if (midlet != null) midlet.showAboutForm();
+	}
+
+	private void showAboutForm() {
+		// about form
+		Form f = new Form(L[LAbout]);
+		f.addCommand(backCmd);
+		f.setCommandListener(this);
+
+		try {
+			f.append(new ImageItem(null, Image.createImage("/m.png"), Item.LAYOUT_LEFT, null));
+		} catch (Exception ignored) {}
+
+		StringItem s;
+		s = new StringItem(null, "MPGram v".concat(version));
+		s.setFont(largePlainFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_VCENTER | Item.LAYOUT_LEFT);
+		f.append(s);
+
+		s = new StringItem(null, L[LAboutText].concat("\n"));
+		s.setFont(Font.getDefaultFont());
+		s.setLayout(Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_NEWLINE_BEFORE);
+		f.append(s);
+
+		f.append(new Spacer(2, 2));
+
+		s = new StringItem(null, L[LDeveloper].concat("\n"));
+		s.setFont(smallPlainFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		f.append(s);
+
+		s = new StringItem(null, "shinovon\n");
+		s.setFont(medBoldFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		f.append(s);
+
+		f.append(new Spacer(2, 2));
+
+		s = new StringItem(null, L[LAuthor].concat("\n"));
+		s.setFont(smallPlainFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		f.append(s);
+
+		s = new StringItem(null, "twsparkle\n");
+		s.setFont(medBoldFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		s.setItemCommandListener(this);
+		f.append(s);
+
+		f.append(new Spacer(2, 2));
+
+		s = new StringItem(null, "GitHub\n");
+		s.setFont(smallPlainFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		f.append(s);
+
+		s = new StringItem(null, "github.com/shinovon/mpgram-client\n");
+		s.setFont(medBoldFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		s.setDefaultCommand(richTextLinkCmd);
+		s.setItemCommandListener(this);
+		f.append(s);
+
+		f.append(new Spacer(2, 2));
+
+		s = new StringItem(null, L[LWeb].concat("\n"));
+		s.setFont(smallPlainFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		f.append(s);
+
+		s = new StringItem(null, "nnproject.cc\n");
+		s.setFont(medBoldFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		s.setDefaultCommand(richTextLinkCmd);
+		s.setItemCommandListener(this);
+		f.append(s);
+
+		f.append(new Spacer(2, 2));
+
+		s = new StringItem(null, L[LDonate].concat("\n"));
+		s.setFont(smallPlainFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		f.append(s);
+
+		s = new StringItem(null, "boosty.to/nnproject/donate\n");
+		s.setFont(medBoldFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		s.setDefaultCommand(richTextLinkCmd);
+		s.setItemCommandListener(this);
+		f.append(s);
+
+		f.append(new Spacer(2, 2));
+
+		s = new StringItem(null, L[LChat].concat("\n"));
+		s.setFont(smallPlainFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		f.append(s);
+
+		s = new StringItem(null, T_ME + "nnmidletschat\n");
+		s.setFont(medBoldFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		s.setDefaultCommand(richTextLinkCmd);
+		s.setItemCommandListener(this);
+		f.append(s);
+
+		s = new StringItem(null, L[LCommunityTranslations].concat("\n\n"
+				+ "Persian: Alireza.M (Dante)\n"
+				+ "Arabic: ZAIOOD999, nourhan5908\n"
+				+ "Azerbaijani: Red Fixrai\n"
+				+ "Catalan: Dragan232\n"
+				+ "German: Ricardo Breitkopf\n"
+				+ "Spanish: Jazmin Rocio\n"
+				+ "Finnish: gtrxAC\n"
+				+ "Portuguese: kefelili\n"
+				+ "Turkish: symbuzzer\n"
+				+ "Ukrainian: karusel33, PhantomHorror\n"
+				+ "Chinese Simplified: ginkgocore\n"
+				+ "Belarusian: odags\n"));
+		s.setFont(smallPlainFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		f.append(s);
+
+		s = new StringItem(null, "\n\n" + localizeFormatted(LLicense, "2022-2026 Arman Jussupgaliyev")
+//#ifndef NO_AVATARS
+				+ "\n\n" + localizeFormatted(LImagelibLicense, "2007 Free Software Foundation, Inc.")
+//#endif
+//#ifndef NO_ZIP
+				+ "\n\n" + localizeFormatted(LGNUClasspathLicense, "1999-2004 Free Software Foundation, Inc.")
+//#endif
+			);
+		s.setFont(smallPlainFont);
+		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER | Item.LAYOUT_LEFT);
+		f.append(s);
+
+		display(f);
+	}
+
 	/** Opens a Telegram URL from an integrated host MIDlet. */
 	public static void openLinkFromHost(MIDlet app, String url, Runnable onExit) {
 		open(app, onExit);
@@ -820,7 +960,7 @@ public class MP
 		if (host == null) throw new IllegalStateException("MPGram host MIDlet is not set");
 		midlet = this;
 
-		version = host.getAppProperty("MIDlet-Version");
+		version = "1.6.8";
 		display = Display.getDisplay(host);
 
 		Form f = new Form("MPGram");
