@@ -607,15 +607,19 @@ public class MP
 		}
 	}
 
+	private static boolean hostAboutMode;
 	/** Shows MPGram about screen (used by host). */
 	public static void openAboutFromHost(MIDlet app, Runnable onExit) {
+		hostAboutMode = true;
 		open(app, onExit);
 		if (midlet != null) midlet.showAboutForm();
 	}
 
+	private static Form hostAboutForm;
 	private void showAboutForm() {
 		// about form
 		Form f = new Form(L[LAbout]);
+		hostAboutForm = f;
 		f.addCommand(backCmd);
 		f.setCommandListener(this);
 
@@ -3644,6 +3648,11 @@ public class MP
 			backgroundStart = true;
 			destroyApp(true);
 			return;
+		}
+		if (c == backCmd && hostAboutMode && d == hostAboutForm) {
+			hostAboutMode = false;
+			hostAboutForm = null;
+			if (exitHandler != null) { exitHandler.run(); return; }
 		}
 //#if ""!=""
 		// assertion so idea won't complain about possible NPEs
