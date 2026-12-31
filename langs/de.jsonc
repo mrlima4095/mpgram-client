@@ -134,6 +134,7 @@
 	"Play_Item": "Play", // Untranslated
 	"RunBotAction": "Run", // Untranslated
 	"SaveHere": "Save here", // Untranslated
+	"MarkAsRead": "Mark as read", // Untranslated
 	
 	// Chat form commands
 	"WriteMessage": "Schreibe Nachricht",
@@ -201,7 +202,6 @@
 	"Code": "Code",
 	"CloudPassword": "Cloud Passwort",
 	"Captcha": "Captcha",
-	"Auth_Btn": "Authorizierung",
 	"InvalidCode_Alert": "Falscher Code!",
 	"CodeExpired_Alert": "Code abgelaufen!",
 	"Auth_Hint1": "(leave empty if using mp.nnproject.cc or your instance doesn't have a password)", // Untranslated
@@ -209,7 +209,6 @@
 	"InvalidPhoneNumber_Alert": "Invalid phone number!", // Untranslated
 	"InvalidCaptcha_Alert": "Invalid captcha!", // Untranslated
 	"CloudPasswordEmpty_Alert": "Cloud password can't be empty!", // Untranslated
-	"CreateNewSession_Btn": "Create new session", // Untranslated
 	"ImportSession_Btn": "Import existing session", // Untranslated
 	"InvalidPassword_Alert": "Invalid password!", // Untranslated
 	"LoginDisabled_Alert": "This instance does not support session creation with API!", // Untranslated
@@ -396,7 +395,6 @@
 	"OlderMessages": "Ältere Nachrichten",
 	"NewerMessages": "Neuere Nachrichten",
 	"SavedMessages": "Saved messages", // Untranslated
-	"SomeoneIsTyping": "Someone is typing...", // Untranslated
 	"Typing": "typing...", // Untranslated
 	"_isTyping": "% is typing..", // Untranslated
 	"_areTyping": "% and % are typing...", // Untranslated

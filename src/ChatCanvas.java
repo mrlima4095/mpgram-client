@@ -36,6 +36,9 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 	static final int COLOR_CHAT_INPUT_ICON = 13;
 	static final int COLOR_CHAT_SEND_ICON = 14;
 	static final int COLOR_CHAT_INPUT_BORDER = 15;
+	static final int COLOR_CHAT_TITLE_PANEL_BG = 17;
+	static final int COLOR_CHAT_TITLE_PANEL_FG = 18;
+	static final int COLOR_CHAT_TITLE_PANEL_BORDER = 19;
 
 	static Image attachIcon;
 //	static Image backIcon;
@@ -105,6 +108,8 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 	boolean editorShown;
 	boolean funcWasFocused;
 	boolean keyboardTextUpdated;
+	boolean sendUncompressed;
+	boolean sendSpoiler;
 
 	UIMessage[] forwardMsgsOnLoad;
 	String forwardPeerOnLoad, forwardMsgOnLoad;
@@ -134,7 +139,7 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 			top = MP.smallBoldFontHeight + 4 + (MP.chatStatus && mediaFilter == null ? MP.smallPlainFontHeight + 4 : 0);
 		}
 		if (MP.chatAvatar) {
-			top = Math.max(8 + MP.avatarSize, top);
+			top = Math.max(8 + MP.canvasAvatarSize, top);
 		}
 	}
 
@@ -244,7 +249,7 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 			} catch (Exception ignored) {}
 			if (MP.chatAvatar && photo == null && !photoQueued) {
 				MP.queueImage(id, this);
-				photoHeight = MP.avatarSize;
+				photoHeight = MP.canvasAvatarSize;
 				photoQueued = true;
 			}
 		}
@@ -292,7 +297,7 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 						canPin = adminRights.getBoolean("pin_messages", false);
 					}
 
-					if (forum && topMsgId == 0) {
+					if (forum && topMsgId == 0 && !MP.noTopics) {
 						ChatTopicsList list = new ChatTopicsList(this, title);
 
 						JSONArray topics = ((JSONObject) MP.api("getForumTopics&peer=".concat(id))).getArray("res");
@@ -486,7 +491,7 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 		showPhoto = MP.chatAvatar && !selfChat && mediaFilter == null && query == null && postId == null;
 		if (showPhoto && photo == null && !photoQueued) {
 			MP.queueImage(id, this);
-			photoHeight = MP.avatarSize;
+			photoHeight = MP.canvasAvatarSize;
 			photoQueued = true;
 		}
 //#ifndef NO_NOTIFY
@@ -517,6 +522,15 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 
 	public void closed(boolean destroy) {
 		super.closed(destroy);
+		if (destroy && keyboard != null && keyboard.isVisible()) {
+			keyboard.reset();
+			keyboard.hide();
+			keyboard.setListener(null);
+		}
+	}
+
+	public void hideNotify() {
+		super.hideNotify();
 //#ifndef NO_NOKIAUI
 		if (nokiaEditor != null) {
 			editorShown = false;
@@ -527,11 +541,6 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 			} catch (Throwable ignored) {}
 		}
 //#endif
-		if (destroy && keyboard != null && keyboard.isVisible()) {
-			keyboard.reset();
-			keyboard.hide();
-			keyboard.setListener(null);
-		}
 	}
 
 	public void showNotify() {
@@ -592,23 +601,23 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 		// top panel
 		if (top != 0) {
 			int th = top;
-			g.setColor(colors[COLOR_CHAT_PANEL_BG]);
+			g.setColor(colors[COLOR_CHAT_TITLE_PANEL_BG]);
 			g.fillRect(0, 0, w, th);
-			g.setColor(colors[COLOR_CHAT_PANEL_BORDER]);
+			g.setColor(colors[COLOR_CHAT_TITLE_PANEL_BORDER]);
 			g.drawLine(0, th, w, th);
 //			if (h > 240) g.drawLine(0, th - 1, w, th - 1);
 
 			int tx = 4;
 			int tw = w - 8;
 			if (touch) {
-				g.setColor(colors[COLOR_CHAT_PANEL_FG]);
+				g.setColor(colors[COLOR_CHAT_TITLE_PANEL_FG]);
 				tx = topButtonWidth;
 				if (tx == 0) {
 					tx = topButtonWidth = w < 320 ? 40 : largeButtons ? 60 : 50;
 				}
 				tw = w - 100;
 				int bty = (th - 2) >> 1;
-				if (selected != 0) g.setColor(colors[COLOR_CHAT_PANEL_FG]);
+				if (selected != 0) g.setColor(colors[COLOR_CHAT_TITLE_PANEL_FG]);
 				// back icon
 //				if (backIcon != null) {
 //					int ax = (tx - 32) >> 1;
@@ -668,7 +677,7 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 			boolean medfont = MP.chatStatus || touch;
 			if (selected != 0 || mediaFilter != null || loading) {
 				g.setFont(medfont ? MP.medPlainFont : MP.smallPlainFont);
-				g.setColor(colors[COLOR_CHAT_PANEL_FG]);
+				g.setColor(colors[COLOR_CHAT_TITLE_PANEL_FG]);
 				String s;
 				if (loading) {
 					s = MP.L[LLoading];
@@ -723,7 +732,7 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 						g.setColor(colors[COLOR_CHAT_STATUS_HIGHLIGHT_FG]);
 						g.drawString(status, tx, ty, 0);
 					} else {
-						g.setColor(colors[COLOR_CHAT_PANEL_FG]);
+						g.setColor(colors[COLOR_CHAT_TITLE_PANEL_FG]);
 						g.drawString(title, tx, ty, 0);
 					}
 				}
@@ -1061,7 +1070,11 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 							file = null;
 							focusInput(false);
 						} else {
-							// TODO file options
+							// file options
+							showMenu(null, new int[] {
+									-LSendUncompressed - (sendUncompressed ? 10000 : 0),
+									-LHideWithSpoiler - (sendSpoiler ? 10000 : 0),
+							});
 						}
 					} else if (cancel) {
 						if (editMsgId != 0 || forwardMsgs != null || forwardMsg != null) {
@@ -1133,7 +1146,19 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 	protected boolean handleLeftSoft() {
 		if (inputFocused) {
 			showMenu(null,
-					(textInputNotEmpty(true)) || file != null || forwardMsgs != null || forwardMsg != null ?
+//#ifndef NO_FILE
+					file != null ?
+							new int[] {
+									LSend,
+									LFullscreenTextBox,
+									LClear,
+									LAttachFile,
+									-LSendUncompressed - (sendUncompressed ? 10000 : 0),
+									-LHideWithSpoiler - (sendSpoiler ? 10000 : 0),
+									LCancel
+							} :
+//#endif
+					(textInputNotEmpty(true)) || forwardMsgs != null || forwardMsg != null ?
 							new int[] {
 									LSend,
 									LFullscreenTextBox,
@@ -1292,7 +1317,7 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 		MP.display(t);
 	}
 
-	protected void menuAction(int i) {
+	protected void menuAction(int i, boolean selected) {
 		switch (i) {
 		case LRefresh:
 			MP.midlet.commandAction(MP.latestCmd, this);
@@ -1375,6 +1400,14 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 //#ifndef NO_FILE
 		case LAttachFile: {
 			MP.openFilePicker(MP.lastUploadPath, 3);
+			break;
+		}
+		case LSendUncompressed: {
+			sendUncompressed = selected;
+			break;
+		}
+		case LHideWithSpoiler: {
+			sendSpoiler = selected;
 			break;
 		}
 //#endif
@@ -1484,6 +1517,8 @@ public class ChatCanvas extends MPCanvas implements MPChat, Runnable {
 
 	public void setFile(String s) {
 		file = s;
+		sendUncompressed = false;
+		sendSpoiler = false;
 		fileRender = null;
 		focusInput(false);
 	}

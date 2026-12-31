@@ -45,6 +45,7 @@ public class UIDialog extends UIItem implements LangConstants {
 	String unread;
 	boolean silent;
 	long date;
+	String msgId;
 
 	String titleRender;
 	String textRender;
@@ -57,6 +58,7 @@ public class UIDialog extends UIItem implements LangConstants {
 	boolean enableImage;
 	boolean imageLoaded;
 	int imageWidth;
+	boolean showMessage;
 
 	Font font;
 
@@ -64,6 +66,7 @@ public class UIDialog extends UIItem implements LangConstants {
 
 	UIDialog(JSONObject dialog, boolean showMessage) {
 		focusable = true;
+		this.showMessage = showMessage;
 
 		id = dialog.getString("id");
 
@@ -86,6 +89,7 @@ public class UIDialog extends UIItem implements LangConstants {
 
 			JSONObject msg = dialog.getObject("msg", null);
 			time = MP.localizeDate(date = msg.getLong("date"), 2);
+			msgId = msg.getString("id");
 
 			if (!peer.getBoolean("c", false)) {
 				if (msg.getBoolean("out", false) && !id.equals(MP.selfId)) {
@@ -148,7 +152,7 @@ public class UIDialog extends UIItem implements LangConstants {
 					senderRender = sender = UILabel.ellipsis(this.sender, font, (w - tx) >> 1).concat(": ");
 					senderWidth = font.stringWidth(sender);
 				}
-				if (!focus) g.setColor(MPCanvas.colors[COLOR_CHATS_ITEM_MEDIA]);
+				if (!focus) g.setColor(MPCanvas.colors[focus ? COLOR_CHATS_ITEM_HIGHLIGHT_FG : COLOR_CHATS_ITEM_MEDIA]);
 				g.drawString(sender, x + tx, y + fontHeight + 10, 0);
 				tx += senderWidth;
 			}
@@ -168,7 +172,7 @@ public class UIDialog extends UIItem implements LangConstants {
 					int uw = unreadWidth == 0 ? 0 : (unreadWidth + 8);
 					textRender = text = UILabel.ellipsis(this.text, font, w - tx - 4 - uw);
 				}
-				if (!focus) g.setColor(MPCanvas.colors[media ? COLOR_CHATS_ITEM_MEDIA : COLOR_CHATS_ITEM_TEXT]);
+				g.setColor(MPCanvas.colors[focus ? COLOR_CHATS_ITEM_HIGHLIGHT_FG : media ? COLOR_CHATS_ITEM_MEDIA : COLOR_CHATS_ITEM_TEXT]);
 				g.drawString(text, x + tx, y + fontHeight + 10, 0);
 			}
 		}
@@ -200,17 +204,14 @@ public class UIDialog extends UIItem implements LangConstants {
 		}
 
 		if (enableImage) {
-			MP.avatarSize = imageWidth = compact ? fontHeight : (fontHeight * 2);
+			MP.avatarSize = MP.canvasAvatarSize = imageWidth = compact ? fontHeight : (fontHeight * 2);
 		}
 		return contentHeight = (fontHeight + 8) * (compact ? 1 : 2);
 	}
 
-	boolean tap(int x, int y, boolean longTap) {
-		return action();
-	}
-
 	boolean action() {
 		if (unread != null && Integer.parseInt(unread) < MP.messagesLimit) {
+			((MPCanvas) container).removeCommand(MP.markAsReadCmd);
 			unread = null;
 			textRender = null;
 			unreadWidth = 0;
@@ -218,6 +219,38 @@ public class UIDialog extends UIItem implements LangConstants {
 
 		((ChatsCanvas) container).select(this);
 		return true;
+	}
+
+	boolean tap(int x, int y, boolean longTap) {
+		if (longTap) {
+			if (!showMessage || unread == null) return false;
+			((MPCanvas) container).showMenu(this, new int[] {
+					LMarkAsRead,
+					Integer.MIN_VALUE
+			});
+			return true;
+		}
+		return action();
+	}
+
+	void menuAction(int option, boolean selected) {
+		if (option == LMarkAsRead && unread != null) {
+			((MPCanvas) container).removeCommand(MP.markAsReadCmd);
+			unread = null;
+			textRender = null;
+			unreadWidth = 0;
+			MP.midlet.start(MP.RUN_MARK_AS_READ, new String[] { id, msgId } );
+		}
+	}
+
+	boolean grabFocus(int dir) {
+		if (unread != null) ((MPCanvas) container).addCommand(MP.markAsReadCmd);
+		return super.grabFocus(dir);
+	}
+
+	void lostFocus() {
+		((MPCanvas) container).removeCommand(MP.markAsReadCmd);
+		super.lostFocus();
 	}
 
 }

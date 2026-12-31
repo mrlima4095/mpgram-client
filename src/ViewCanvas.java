@@ -1,6 +1,6 @@
 /**
  * Copyright (c) 2021 Fyodor Ryzhov
- * Copyright (c) 2024-2025 Arman Jussupgaliyev
+ * Copyright (c) 2024-2026 Arman Jussupgaliyev
  */
 import javax.microedition.lcdui.Alert;
 import javax.microedition.lcdui.AlertType;
@@ -49,8 +49,6 @@ public class ViewCanvas extends Canvas implements Runnable, LangConstants {
 		id = text;
 		qr = true;
 		setFullScreenMode(true);
-		MP.display(this);
-		run();
 	}
 
 	public final void run() {
@@ -74,9 +72,9 @@ public class ViewCanvas extends Canvas implements Runnable, LangConstants {
 			if (qr) {
 				touchCtrlShown = false;
 				Thread.sleep(5000);
-				if (MP.display.getCurrent() == this) {
-					MP.midlet.start(MP.RUN_AUTH, this);
-				}
+//				if (MP.display.getCurrent() == this) {
+				MP.midlet.start(MP.RUN_AUTH, this);
+//				}
 			}
 		} catch (OutOfMemoryError e) {
 			MP.emergencyGc();

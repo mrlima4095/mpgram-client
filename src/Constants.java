@@ -59,6 +59,7 @@ public interface Constants {
 	int RUN_VOICE_LOOP = 38;
 	int RUN_VOICE_RECORDER = 39;
 	int RUN_SEND_VOTE = 40;
+	int RUN_MARK_AS_READ = 41;
 
 	long ZERO_CHANNEL_ID = -1000000000000L;
 
@@ -83,7 +84,7 @@ public interface Constants {
 	String SYMEXT = "cc.nnproject.symbianext.";
 	String IPC_ID = "mpgram";
 
-	String API_VERSION = "12";
+	String API_VERSION = "13";
 	
 	String T_ME = "t.me/";
 	String HTTPS_T_ME = "https://t.me/";

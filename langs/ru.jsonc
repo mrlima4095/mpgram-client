@@ -134,6 +134,7 @@
 	"Play_Item": "Воспроизвести",
 	"RunBotAction": "Выполнить",
 	"SaveHere": "Сохранить здесь",
+	"MarkAsRead": "Mark as read", // Untranslated
 	
 	// Chat form commands
 	"WriteMessage": "Написать сообщение",
@@ -201,7 +202,6 @@
 	"Code": "Код",
 	"CloudPassword": "Облачный пароль",
 	"Captcha": "Капча",
-	"Auth_Btn": "Авторизоваться",
 	"InvalidCode_Alert": "Неправильный код!",
 	"CodeExpired_Alert": "Код истек!",
 	"Auth_Hint1": "(оставьте пустым если используете mp.nnproject.cc или у вашего инстанса нет пароля)",
@@ -209,7 +209,6 @@
 	"InvalidPhoneNumber_Alert": "Недопустимый номер телефона!",
 	"InvalidCaptcha_Alert": "Неправильная капча!",
 	"CloudPasswordEmpty_Alert": "Облачный пароль не может быть пустым!",
-	"CreateNewSession_Btn": "Создать новую сессию",
 	"ImportSession_Btn": "Импортировать сессию",
 	"InvalidPassword_Alert": "Неправильный пароль!",
 	"LoginDisabled_Alert": "Этот инстанс не поддерживает создание новой сессии через API!",
@@ -270,7 +269,7 @@
 	"ParseLinks": "Отобр. ссылки",
 	"ChatAutoUpdate": "Автообнов. чата",
 	"UpdatesTimeout": "Таймаут обновлений",
-	"KeepSessionAlive": "Держать сессию активной",
+	"KeepSessionAlive": "Слать keep-alive",
 	"UseUnicode": "Исп. Unicode",
 	"UseCompression": "Исп. сжатие",
 	"NetworkAccess": "Сеть",
@@ -396,7 +395,6 @@
 	"OlderMessages": "Старые сообщения",
 	"NewerMessages": "Новые сообщения",
 	"SavedMessages": "Сохраненные сообщения",
-	"SomeoneIsTyping": "Кто-то печатает...",
 	"Typing": "печатает...",
 	"_isTyping": "% печатает...",
 	"_areTyping": "% и % печатают...",

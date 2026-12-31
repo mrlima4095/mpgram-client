@@ -94,8 +94,12 @@ Post-release todo:
 - [x] polls
 - [x] view avatar full-screen
 - [x] integration with gh2me
+- [x] mtm
+- [x] user friendly error messages
+- [x] chat list options
+- [x] mark chat as read option
+- [x] file sending options in chat canvas
 - [ ] built-in camera
-- [ ] user friendly error messages
 - [ ] file picker preview
 - [ ] count rms cache entries
 - [ ] cache music
@@ -107,4 +111,4 @@ Post-release todo:
 - [ ] integration with mahomaps
 - [ ] switch ids from string to long
 - [ ] message reacts
-- [ ] mtm
+- [ ] grouped messages in chat canvas

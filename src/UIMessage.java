@@ -927,8 +927,14 @@ public class UIMessage extends UIItem implements LangConstants, Constants {
 		// comment
 		if (commentsText != null) {
 			y += PADDING_HEIGHT;
+
+			if (focus && subFocusCurrent != -1 && subFocus[subFocusCurrent] == FOCUS_COMMENT) {
+				g.setColor(ChatCanvas.colors[COLOR_MESSAGE_ATTACHMENT_FOCUS_BG]);
+				g.fillRect(rx, y, rw, PADDING_HEIGHT + MP.smallBoldFontHeight + 1);
+			}
+
 			g.setColor(ChatCanvas.colors[COLOR_MESSAGE_COMMENT_BORDER]);
-			g.drawLine(rx, y, rx + rw, y++);
+			g.drawLine(rx, y, rx + rw - 1, y++);
 
 			g.setFont(MP.smallBoldFont);
 			g.setColor(ChatCanvas.colors[COLOR_MESSAGE_LINK]);
@@ -1603,7 +1609,7 @@ public class UIMessage extends UIItem implements LangConstants, Constants {
 			}
 		}
 		if (dir == Canvas.LEFT && ((ChatCanvas) container).canWrite) {
-			menuAction(LReply);
+			menuAction(LReply, true);
 			return Integer.MAX_VALUE;
 		}
 		return Integer.MIN_VALUE;
@@ -1667,11 +1673,11 @@ public class UIMessage extends UIItem implements LangConstants, Constants {
 			return true;
 		case FOCUS_MEDIA:
 			if (mediaPlayable || voice) {
-				menuAction(LPlay_Item);
+				menuAction(LPlay_Item, true);
 			} else if (photo) {
-				menuAction(LViewImage);
+				menuAction(LViewImage, true);
 			} else if (mediaDownload) {
-				menuAction(LDownload);
+				menuAction(LDownload, true);
 			} else if (mediaUrl != null) {
 				MP.openUrl(mediaUrl, true);
 			} else if (poll) {
@@ -1735,7 +1741,7 @@ public class UIMessage extends UIItem implements LangConstants, Constants {
 		return false;
 	}
 
-	void menuAction(int option) {
+	void menuAction(int option, boolean selected) {
 		String idStr = Integer.toString(this.id);
 		switch (option) {
 		case LSaveNote:
@@ -1968,7 +1974,7 @@ public class UIMessage extends UIItem implements LangConstants, Constants {
 			}
 		}
 		if (!longTap && (((ChatCanvas) container).query != null || ((ChatCanvas) container).mediaFilter != null)) {
-			menuAction(LGoTo);
+			menuAction(LGoTo, true);
 			return true;
 		}
 		if (longTap) {

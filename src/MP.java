@@ -129,6 +129,7 @@ public class MP
 			"weblight",
 			"edge",
 			"light2",
+			"light3",
 		},
 		{
 			"Tint",
@@ -136,6 +137,7 @@ public class MP
 			"Light",
 			"Edges",
 			"Desktop Light",
+			"Light X",
 		}
 	};
 //#endif
@@ -190,6 +192,8 @@ public class MP
 	static boolean useLoadingForm;
 //#ifndef NO_AVATARS
 	static int avatarSize;
+	static int lcduiAvatarSize;
+	static int canvasAvatarSize;
 	static boolean loadAvatars = true;
 //#endif
 	static int photoSize = 120;
@@ -276,6 +280,7 @@ public class MP
 	static boolean emojiBundled;
 	static int maxLoadedEmojis = 200;
 //#endif
+	static boolean noTopics;
 
 	private static boolean needWriteConfig;
 
@@ -381,6 +386,7 @@ public class MP
 	static Command postCommentsCmd;
 	static Command removeStickerPackCmd;
 	static Command shareStickerPackCmd;
+	static Command markAsReadCmd;
 
 	static Command richTextLinkCmd;
 	static Command openImageCmd;
@@ -436,6 +442,8 @@ public class MP
 	static Command openDownloadedCmd;
 	static Command cancelUploadCmd;
 	static Command confirmCmd;
+	static Command bbWifiCmd;
+	static Command bbDataCmd;
 
 	static Command nextPageCmd;
 	static Command prevPageCmd;
@@ -497,7 +505,9 @@ public class MP
 	private static ChoiceGroup langChoice;
 //#endif
 	private static ChoiceGroup chatsFontSizeCoice;
+//#ifdef NO_NOKIAUI
 	private static ChoiceGroup networkChoice;
+//#endif
 //#ifndef NO_FILE
 	private static ChoiceGroup playMethodChoice;
 //#endif
@@ -938,6 +948,11 @@ public class MP
 				writeConfig();
 			} catch (Throwable ignored) {}
 		}
+		if (user != null) {
+			try {
+				api("stop");
+			} catch (Throwable ignored) {}
+		}
 		closeHost();
 	}
 
@@ -1014,13 +1029,12 @@ public class MP
 
 			String l;
 			blackberry = (l = p.toLowerCase()).startsWith("blackberry");
-			try {
-				Class.forName("emulator.custom.CustomMethod");
+			if (checkClass("emulator.custom.CustomMethod")) {
 				d = "KEmulator";
 				if ((v = System.getProperty("kemulator.mod.version")) != null) {
 					d = d.concat(" ".concat(v));
 				}
-			} catch (Exception e) {
+			} else {
 				int i;
 
 				if ((i = p.indexOf('/')) != -1 || (i = p.indexOf(' ')) != -1) {
@@ -1028,10 +1042,10 @@ public class MP
 				}
 			}
 //#ifndef NO_CHAT_CANVAS
-			if (l.indexOf("maui") != -1 || l.indexOf("fastbcc") != -1
-					|| l.indexOf("itel") != -1 || p.indexOf("S7350") != -1
+			if (l.indexOf("maui") != -1 || l.indexOf("fastbcc") != -1 || l.indexOf("itel") != -1
+					|| p.indexOf("S7350") != -1 || p.indexOf("S7220") != -1 || p.indexOf("S5350") != -1
 					|| "nokia".equals(p)) {
-				// low end chinese phones and/or impl returns incorrect value in hasPointerEvents
+				// chinese feature phones and some gnuses return incorrect value in hasPointerEvents
 				forceKeyUI = true;
 				fastScrolling = true;
 			}
@@ -1113,7 +1127,14 @@ public class MP
 		}
 
 		if (p != null) {
-			lang = (p.length() > 2 ? p.substring(0, 2) : p).toLowerCase();
+			p = p.toLowerCase();
+			if (p.indexOf("kk") != -1 || p.indexOf("kz") != -1) {
+				lang = "ru";
+			} else if (p.indexOf("zh") != -1 || p.indexOf("cn") != -1) {
+				lang = "zh-CN";
+			} else {
+				lang = (p.length() > 2 ? p.substring(0, 2) : p);
+			}
 		}
 //#endif
 
@@ -1123,9 +1144,10 @@ public class MP
 		threadedImages = symbianJrt;
 
 //#ifndef NO_AVATARS
-		avatarSize = Math.min(display.getBestImageHeight(Display.LIST_ELEMENT), display.getBestImageWidth(Display.LIST_ELEMENT));
-		if (avatarSize < 8) avatarSize = 16;
-		else if (avatarSize > 120) avatarSize = 120;
+		lcduiAvatarSize = Math.min(display.getBestImageHeight(Display.LIST_ELEMENT), display.getBestImageWidth(Display.LIST_ELEMENT));
+		if (lcduiAvatarSize < 8) lcduiAvatarSize = 16;
+		else if (lcduiAvatarSize > 120) lcduiAvatarSize = 120;
+		avatarSize = lcduiAvatarSize;
 //#endif
 
 		photoSize = Math.min(f.getWidth(), f.getHeight()) / 3;
@@ -1262,6 +1284,7 @@ public class MP
 			playerCreateMethod = j.getInt("playerCreateMethod", playerCreateMethod);
 			time12 = j.getBoolean("time12", time12);
 			stickerPreviewSize = j.getInt("stickerPreviewSize", stickerPreviewSize);
+			noTopics = j.getBoolean("noTopics", noTopics);
 
 			int version = j.getInt("v", 0);
 			if (version < 1) {
@@ -1384,6 +1407,7 @@ public class MP
 		postCommentsCmd = new Command(L[LComments], Command.ITEM, 1);
 		removeStickerPackCmd = new Command(L[LRemove], Command.ITEM, 1);
 		shareStickerPackCmd = new Command(L[LShare], Command.ITEM, 1);
+		markAsReadCmd = new Command(L[LMarkAsRead], Command.ITEM, 1);
 
 		richTextLinkCmd = new Command(L[LLink_Cmd], Command.ITEM, 1);
 		openImageCmd = new Command(L[LViewImage], Command.ITEM, 1);
@@ -1441,6 +1465,8 @@ public class MP
 		openDownloadedCmd = new Command(L[LOpen], Command.SCREEN, 2);
 		cancelUploadCmd = new Command(L[LCancel], Command.CANCEL, 1);
 		confirmCmd = new Command(L[LOk], Command.OK, 1);
+		bbWifiCmd = new Command(L[LWiFi], Command.OK, 1);
+		bbDataCmd = new Command(L[LMobileData], Command.CANCEL, 2);
 
 		nextPageCmd = new Command(L[LNextPage], Command.SCREEN, 6);
 		prevPageCmd = new Command(L[LPrevPage], Command.SCREEN, 7);
@@ -1484,10 +1510,9 @@ public class MP
 		// load resources
 //#ifndef NO_AVATARS
 //#ifndef NO_CHAT_CANVAS
-		if (!legacyChatUI) {
-			avatarSize = getFontHeight(MP.chatsListFontSize < 2 ? MP.smallPlainFont : MP.medPlainFont)
-					* (compactChats ? 1 : 2);
-		}
+		canvasAvatarSize = getFontHeight(MP.chatsListFontSize < 2 ? MP.smallPlainFont : MP.medPlainFont)
+				* (compactChats ? 1 : 2);
+		if (!legacyChatUI) avatarSize = canvasAvatarSize;
 //#endif
 		if (loadAvatars) {
 			try {
@@ -1582,15 +1607,22 @@ public class MP
 		// load main form
 		if (user == null || userState < 3) {
 			display(mainDisplayable = authForm);
+//#ifdef NO_NOKIAUI
 			// show network access settings on blackberry
 			if (blackberry && blackberryNetwork == -1) {
-				commandAction(settingsCmd, current);
-				display(infoAlert(L[LChooseNetwork_Alert]), current);
+				Alert a = new Alert(L[Lmpgram]);
+				a.setString(L[LChooseNetwork_Alert]);
+				a.addCommand(bbWifiCmd);
+				a.addCommand(bbDataCmd);
+				a.setCommandListener(this);
+
+				display(a, current);
 				return;
 			}
+//#endif
 //#ifndef NO_NOTIFY
 //#ifndef NO_NOKIAUI
-			else if (notifyMethod == 3 && symbianJrt && !checkClass("org.pigler.api.PiglerAPI")) {
+			if (notifyMethod == 3 && symbianJrt && !checkClass("org.pigler.api.PiglerAPI")) {
 				display(alert(null, L[LPiglerNotAvailable_Alert], AlertType.WARNING), current);
 			}
 //#endif
@@ -1703,204 +1735,7 @@ public class MP
 			break;
 		}
 		case RUN_IMAGES: { // avatars loading loop
-			try {
-				//noinspection InfiniteLoopStatement // intended use
-				while (true) {
-					synchronized (imagesLoadLock) {
-						imagesLoadLock.wait();
-					}
-					//noinspection BusyWait
-					Thread.sleep(200);
-					while (imagesToLoad.size() != 0) {
-						Object[] o;
-
-						try {
-							synchronized (imagesLoadLock) {
-								o = (Object[]) imagesToLoad.elementAt(0);
-								imagesToLoad.removeElementAt(0);
-							}
-						} catch (Exception e) {
-							continue;
-						}
-
-						if (o == null) continue;
-
-						Object src = (Object) o[0];
-						Object target = o[1];
-
-						if (src == null) continue;
-
-						try {
-							String url;
-							Image img = null;
-//#ifndef NO_AVATARS
-							String recordName = null;
-							if (src instanceof String) { // avatar or emoji
-//#ifndef NO_EMOJI
-								if (target instanceof UILabel) {
-									// emoji
-									if (MP.emojiBundled) {
-										img = Image.createImage('/' + (String) src + ".png");
-
-										UILabel.emojiTable.put(src, img);
-										((UILabel) target).requestPaint();
-										continue;
-									}
-
-									recordName = EMOJI_RECORD_PREFIX.concat((String) src);
-									url = EMOJI_URL + (String) src + ".png";
-
-									try {
-										RecordStore r = RecordStore.openRecordStore(recordName, false);
-										try {
-											byte[] b = r.getRecord(1);
-											img = Image.createImage(b, 0, b.length);
-
-											UILabel.emojiTable.put(src, img);
-											((UILabel) target).requestPaint();
-											continue;
-										} finally {
-											r.closeRecordStore();
-										}
-									} catch (Exception ignored) {}
-								} else
-//#endif
-								{
-									// avatar
-									recordName = AVATAR_RECORD_PREFIX + avatarSize + "r" + (String) src;
-									url = instanceUrl + AVA_URL + "?a&c=" + ((String) src)
-											+ "&p=r" + /*(roundAvatars ? "c" : "") +*/ avatarSize;
-
-									// load avatar from cache
-									if ((avatarsCache & 1) == 1 && imagesCache.containsKey(src)) {
-										img = (Image) imagesCache.get(src);
-									} else if ((avatarsCache & 2) == 2) {
-										try {
-											RecordStore r = RecordStore.openRecordStore(recordName, false);
-											try {
-												byte[] b = r.getRecord(1);
-												img = Image.createImage(b, 0, b.length);
-												if (roundAvatars) img = roundImage(img);
-											} finally {
-												r.closeRecordStore();
-											}
-										} catch (Exception ignored) {}
-									}
-								}
-							} else
-//#endif
-							if (src instanceof String[]) { // message file
-								String peer = ((String[]) src)[0];
-								String id = ((String[]) src)[1];
-								String p = ((String[]) src)[3];
-								StringBuffer sb = new StringBuffer(instanceUrl);
-								sb.append(FILE_URL)
-								.append("?a&c=").append(peer)
-								.append("&m=").append(id)
-								.append("&p=").append(p);
-								if (p.indexOf("&s=") == -1) {
-									sb.append("&s=").append(photoSize);
-								}
-								url = sb.toString();
-							} else if (src instanceof JSONObject) { // sticker or document
-								url = instanceUrl + FILE_URL + "?a&sticker=" + ((JSONObject) src).getString("id")
-										+ "&access_hash=" + ((JSONObject) src).getString("access_hash") + "&s=" + stickerPreviewSize + "&p=r" +
-										("application/x-tgsticker".equals(((JSONObject) src).getString("mime", ""))
-												? "tgss" : "sprevs");
-//#ifndef NO_CHAT_CANVAS
-							} else if (src instanceof UIMessage) {
-								UIMessage msg = (UIMessage) src;
-								StringBuffer sb = new StringBuffer(instanceUrl);
-								sb.append(FILE_URL)
-								.append("?a&c=").append(msg.peerId)
-								.append("&m=").append(msg.id)
-								.append("&p=");
-								if (msg.photo) {
-									sb.append("rprev&s=").append(photoSize);
-								} else if (msg.animatedSticker) {
-									sb.append("rtgs");
-									if (pngStickers) {
-										sb.append('p');
-									}
-									sb.append("s&s=").append(photoSize);
-								} else if (msg.sticker) {
-									sb.append("rsticker");
-									if (pngStickers) {
-										sb.append('p');
-									}
-									sb.append("&s=").append(photoSize);
-								} else {
-									// document thumbnail
-									sb.append("thumbrsprevs&s=").append(MP.smallBoldFontHeight + MP.smallPlainFontHeight - 2);
-								}
-								url = sb.toString();
-//#endif
-							} else {
-								continue;
-							}
-							if (img == null) {
-								try {
-									byte[] b = getUniversal(url);
-//#ifndef NO_AVATARS
-									if (recordName != null) {
-										// save avatar to storage cache
-										if ((avatarsCache & 2) == 2) {
-											try {
-												RecordStore.deleteRecordStore(recordName);
-											} catch (Exception ignored) {}
-											try {
-												RecordStore r = RecordStore.openRecordStore(recordName, true);
-												try {
-													r.addRecord(b, 0, b.length);
-												} finally {
-													r.closeRecordStore();
-												}
-											} catch (Exception ignored) {}
-										}
-									}
-//#endif
-									img = Image.createImage(b, 0, b.length);
-//#ifndef NO_EMOJI
-									if (target instanceof UILabel) {
-										UILabel.emojiTable.put(src, img);
-										((UILabel) target).requestPaint();
-										continue;
-									}
-//#endif
-//#ifndef NO_AVATARS
-									if (recordName != null && roundAvatars)
-										img = roundImage(img);
-//#endif
-								} catch (Exception e) {
-									e.printStackTrace();
-									if (src instanceof String) {
-										img = ((String) src).charAt(0) == '-' ? chatDefaultImg : userDefaultImg;
-									}
-								}
-							}
-
-							if (img == null) continue;
-//#ifndef NO_AVATARS
-							// save avatar to hashtable cache
-							if (recordName != null && (avatarsCache & 1) == 1) {
-								if (imagesCache.size() > avatarsCacheThreshold) {
-									imagesCache.clear();
-								}
-								imagesCache.put(src, img);
-							}
-//#endif
-
-							putImage(target, img);
-						} catch (OutOfMemoryError e) {
-							emergencyGc();
-						} catch (Exception e) {
-							e.printStackTrace();
-						}
-					}
-				}
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
+			runImages();
 			return;
 		}
 		case RUN_LOAD_FORM: {
@@ -1985,6 +1820,7 @@ public class MP
 								break;
 							}
 						} catch (APIException e) {
+							if (e.cause != null) throw e;
 							commandAction(backCmd, current);
 							display(errorAlert(e), null);
 							break;
@@ -2071,141 +1907,7 @@ public class MP
 			break;
 		}
 		case RUN_SEND_MESSAGE: {
-			try {
-				String text = (String) ((Object[]) param)[0];
-				String writeTo = (String) ((Object[]) param)[1];
-				String replyTo = (String) ((Object[]) param)[2];
-				String edit = (String) ((Object[]) param)[3];
-				Object file = ((Object[]) param)[4];
-				String fwdPeer = (String) ((Object[]) param)[6];
-				String fwdMsg = (String) ((Object[]) param)[7];
-//#ifndef NO_CHAT_CANVAS
-				UIMessage[] fwdMsgs = ((Object[]) param).length < 9 ? null : (UIMessage[]) ((Object[]) param)[8];
-//#endif
-				String top = ((Object[]) param).length < 10 ? null : (String) ((Object[]) param)[9];
-
-//#ifndef NO_FILE
-				boolean[] sendChoice = (boolean[]) ((Object[]) param)[5];
-				boolean voice = false;
-				Alert alert = null;
-				try {
-					if (sendChoice != null || file != null) {
-						alert = new Alert(symbian ? L[Lmpgram] : "");
-						alert.setString(L[LSending]);
-						alert.setIndicator(new Gauge(null, false, Gauge.INDEFINITE, Gauge.CONTINUOUS_RUNNING));
-						alert.addCommand(cancelUploadCmd);
-						alert.setCommandListener(this);
-						alert.setTimeout(Alert.FOREVER);
-						display(alert, current);
-					}
-				} catch (Exception ignored) {}
-//#endif
-
-				if (file instanceof String && ((String) file).length() <= 8) {
-					file = null;
-				}
-				StringBuffer sb;
-				if (edit != null) {
-					sb = new StringBuffer("editMessage");
-					sb.append("&peer=").append(writeTo)
-					.append("&id=").append(edit);
-					if (replyTo != null) {
-						sb.append("&reply=").append(replyTo);
-					}
-				} else {
-					sb = new StringBuffer(file != null ? "sendMedia" : "sendMessage");
-					sb.append("&peer=").append(writeTo);
-					if (replyTo != null) {
-						sb.append("&reply=").append(replyTo);
-					}
-					if (top != null) {
-						sb.append("&top=").append(top);
-					}
-//#ifndef NO_FILE
-					if (sendChoice != null) {
-						if (sendChoice[0]) {
-							sb.append("&uncompressed=1");
-						}
-						if (sendChoice.length > 1 && sendChoice[1]) {
-							sb.append("&spoiler=1");
-						}
-						if (sendChoice.length > 2 && sendChoice[2]) {
-							sb.append("&voice=1");
-							voice = true;
-						}
-					}
-//#endif
-//#ifndef NO_CHAT_CANVAS
-					if (fwdMsgs != null && fwdMsgs.length != 0) {
-						if (fwdMsgs.length == 1) {
-							sb.append("&fwd_from=").append(fwdMsgs[0].peerId)
-							.append("&id=").append(fwdMsgs[0].id);
-						} else {
-							sb.append("&fwd_from=").append(fwdMsgs[0].peerId)
-							.append("&id=");
-							int l = fwdMsgs.length;
-							for (int i = 0; i < l; ++i) {
-								sb.append(fwdMsgs[i].id).append(',');
-							}
-							sb.setLength(sb.length() - 1);
-						}
-					} else
-//#endif
-					if (fwdPeer != null && fwdMsg != null) {
-						sb.append("&fwd_from=").append(fwdPeer)
-						.append("&id=").append(fwdMsg);
-					}
-				}
-				sb.append("&r=").append(System.currentTimeMillis());
-//#ifndef NO_FILE
-				try {
-					if (!checkClass("javax.microedition.io.file.FileConnection")) throw new Error();
-					postMessage(sb.toString(), file, text, alert, voice);
-				} catch (Error e)
-//#endif
-				{
-//#ifndef NO_FILE
-					if (e instanceof OutOfMemoryError) {
-						emergencyGc();
-						display(errorAlert(L[LNotEnoughMemory_Alert]), current);
-						break;
-					}
-//#endif
-					api(appendUrl(sb.append("&text="), text).toString());
-				}
-
-				// cancel alerts
-				display(current);
-				Thread.sleep(10);
-
-				// go back to chat screen
-				if (!(current instanceof MPChat)) {
-					commandAction(backCmd, current);
-				} else {
-					((MPChat) current).sent();
-				}
-
-				if (reopenChat || !longpoll || !((MPChat) current).updating() || !((MPChat) current).endReached()) {
-					// load latest messages
-					commandAction(latestCmd, current);
-					// for some reason these commented lines cause weird crash on nokia e52
-//				} else if (display.getCurrent() != current) {
-//					display(current);
-				}
-//				display(infoAlert(L[LMessageSent_Alert]), current);
-			} catch (Exception e) {
-				e.printStackTrace();
-				if (e == cancelException) {
-					display(alert(null, L[LDownloadCanceled_Alert], AlertType.WARNING), current);
-				} else {
-					display(errorAlert(L[LMessageSendFailed_Alert] + " \n" + e), current);
-				}
-			} finally {
-				sending = false;
-				if (current instanceof MPChat) {
-					((MPChat) current).updateSending();
-				}
-			}
+			runSendMessage(param);
 			break;
 		}
 		case RUN_RESOLVE_INVITE: {
@@ -2295,150 +1997,7 @@ public class MP
 			break;
 		}
 		case RUN_CHAT_UPDATES: { // chat updates loop
-			if (MP.updatesThread != null) {
-				try {
-					cancel(MP.updatesThread, true);
-					while (MP.updatesThread != null || MP.updatesRunning) {
-						//noinspection BusyWait
-						Thread.sleep(1000L);
-					}
-				} catch (Exception ignored) {}
-			}
-			Thread thread;
-			updatesThread = updatesThreadCopy = thread = Thread.currentThread();
-			updatesRunning = true;
-			MPChat form = (MPChat) param;
-			try {
-				StringBuffer sb = new StringBuffer();
-				JSONObject j;
-
-				int offset = 0;
-				int fails = 0;
-				boolean check = true;
-				while (form.updating() && updatesThread == thread) {
-					try {
-						if (!form.updating() || updatesThread != thread) break;
-						if (!form.isShown() || paused) {
-							updatesSleeping = true;
-							//noinspection BusyWait
-							Thread.sleep(updatesDelay);
-							updatesSleeping = false;
-							continue;
-						}
-						//noinspection BusyWait
-						Thread.sleep(10);
-						if (check) {
-							form.setConnecting(true);
-							sb.setLength(0);
-							sb.append("getLastUpdate&peer=").append(form.id());
-							if (offset <= 0) {
-								sb.append("&id=").append(form.firstMsgId());
-							}
-							try {
-								j = ((JSONObject) api(sb.toString())).getObject("res");
-								int off = j.getInt("update_id");
-								if (!j.getBoolean("exact", false))
-									off -= 1;
-								if (offset <= 0 || off < offset)
-									offset = off;
-								form.setConnecting(false);
-							} catch (Exception ignored) {}
-							check = false;
-						}
-						if (!form.updating() || updatesThread != thread) break;
-
-						sb.setLength(0);
-						sb.append("updates&media=1&read=1&peer=").append(form.id())
-						.append("&offset=").append(offset)
-						.append("&timeout=").append(longpoll ? updatesTimeout : 1)
-						.append("&message=").append(form.firstMsgId())
-						.append("&limit=200&p=2");
-						if (!longpoll) {
-							sb.append("&longpoll=0");
-						}
-						if (form.topMsgId() != 0) {
-							sb.append("&top_msg=").append(form.topMsgId());
-						}
-
-						j = (JSONObject) api(sb.toString());
-
-						form.setConnecting(false);
-
-						if (j.has("cancel")) {
-							throw cancelException;
-						}
-
-						JSONArray updates = j.getArray("res");
-						int l = updates.size();
-
-						for (int i = 0; i < l; ++i) {
-							JSONObject update = updates.getObject(i);
-							offset = update.getInt("update_id");
-							update = update.getObject("update");
-							String type = update.getString("_");
-							if ("updateUserStatus".equals(type)) {
-								form.handleUpdate(MPChat.UPDATE_USER_STATUS, update);
-							} else if ("updateUserTyping".equals(type)
-									|| "updateChatUserTyping".equals(type)
-									|| "updateChannelUserTyping".equals(type)) {
-								form.handleUpdate(MPChat.UPDATE_USER_TYPING, update);
-							} else if ("updateNewMessage".equals(type)
-									|| "updateNewChannelMessage".equals(type)) {
-								form.handleUpdate(MPChat.UPDATE_NEW_MESSAGE, update);
-							} else if ("updateDeleteChannelMessages".equals(type)) {
-								form.handleUpdate(MPChat.UPDATE_DELETE_MESSAGES, update);
-							} else if ("updateEditMessage".equals(type)
-									|| "updateEditChannelMessage".equals(type)) {
-								form.handleUpdate(MPChat.UPDATE_EDIT_MESSAGE, update);
-							} else if ("updateReadHistoryOutbox".equals(type)
-									|| "updateReadChannelOutbox".equals(type)) {
-								form.handleUpdate(MPChat.UPDATE_READ_OUTBOX, update);
-							} else if ("updateMessagePoll".equals(type)) {
-								form.handleUpdate(MPChat.UPDATE_MESSAGE_POLL, update);
-							}
-						}
-
-						if (!longpoll) {
-							updatesSleeping = true;
-							//noinspection BusyWait
-							Thread.sleep(updatesTimeout * 1000L);
-							updatesSleeping = false;
-						}
-						if (fails != 0) --fails;
-					} catch (Exception e) {
-						if (e.toString().indexOf("Interrupted") != -1 || e == cancelException) {
-							form.setUpdating(false);
-							break;
-						}
-						e.printStackTrace();
-						check = true;
-						if (++fails >= 5 && form.updating()) {
-							form.setConnecting(false);
-							form.setUpdating(false);
-							if (form.isShown()) {
-								MP.lastUpdateFail = System.currentTimeMillis();
-								display(errorAlert("Updates thread died! \n".concat(e.toString())), null);
-							}
-							break;
-						}
-						form.setConnecting(true);
-						updatesSleeping = true;
-						//noinspection BusyWait
-						Thread.sleep(updatesDelay);
-						updatesSleeping = false;
-					}
-				}
-			} catch (Exception e) {
-				e.printStackTrace();
-			} finally {
-				if (form != null && form.updating()) {
-					form.setUpdating(false);
-				}
-				if (updatesThread == thread)
-					updatesThread = null;
-				updatesRunning = false;
-				updatesSleeping = false;
-			}
+			runChatUpdates(param);
 			break;
 		}
 		case RUN_SET_TYPING: {
@@ -2455,104 +2014,7 @@ public class MP
 		}
 		case RUN_KEEP_ALIVE: { // Keep session alive & notifications
 			keepAliveRunning = true;
-			try {
-				boolean wasShown = false;
-				StringBuffer sb = new StringBuffer();
-				JSONObject j;
-
-				int offset = 0;
-				boolean check = true;
-				while (user != null
-						&& (keepAlive
-//#ifndef NO_NOTIFY
-						|| notifications
-//#endif
-						)) {
-					if (economyMode) {
-						// Battery-saving mode: keep the thread parked without any network activity.
-						//noinspection BusyWait
-						Thread.sleep(3000);
-						continue;
-					}
-					//noinspection BusyWait
-					Thread.sleep(wasShown ? pushInterval : pushBgInterval);
-					if (
-//#ifndef NO_NOTIFY
-							!notifications &&
-//#endif
-							(threadConnections.size() != 0
-							|| ((playerState == 1 || voiceState == 1) && (reopenChat || series40))))
-						continue;
-
-					boolean shown = false;
-					try {
-						Displayable c = display.getCurrent();
-						shown = !paused && c != null && c.isShown();
-					} catch (Exception ignored) {}
-
-					// update status
-					if (keepAlive) {
-						try {
-							if ((shown && !notifications) || wasShown != shown) {
-								api(wasShown != shown ?
-									("updateStatus".concat(!shown ? "&off=1" : "")) : "me");
-							}
-							wasShown = shown;
-						} catch (Exception ignored) {}
-					}
-
-//#ifndef NO_NOTIFY
-					// get notifications
-					if (!notifications && (!chatsList.isShown()))
-						continue;
-					if (updatesThread != null && !paused) {
-						check = true;
-						continue;
-					}
-					try {
-						while (check && user != null) {
-							try {
-								j = ((JSONObject) api("getLastUpdate")).getObject("res");
-								int off = j.getInt("update_id");
-								if (!j.getBoolean("exact", false))
-									off -= 1;
-								if (offset <= 0 || off < offset)
-									offset = off;
-							} catch (Exception ignored) {
-								//noinspection BusyWait
-								Thread.sleep(2000);
-								continue;
-							}
-							check = false;
-							break;
-						}
-
-						sb.setLength(0);
-						sb.append("notifications")
-						.append("&offset=").append(offset)
-						.append("&mu=").append(muteUsers ? '1' : '0')
-						.append("&mc=").append(muteChats ? '1' : '0')
-						.append("&mb=").append(muteBroadcasts ? '1' : '0')
-						;
-						if (shown) sb.append("&online=1");
-
-						j = (JSONObject) api(sb.toString());
-
-						JSONArray updates = j.getArray("res");
-
-						offset = j.getInt("offset");
-
-						handleNotifications(updates, sb);
-					} catch (Exception e) {
-						e.printStackTrace();
-						if (e.toString().indexOf("Interrupted") != -1 || e == cancelException) {
-							break;
-						}
-						check = true;
-					}
-//#endif
-				}
-			} catch (Exception ignored) {}
+			runKeepAlive();
 			keepAliveRunning = false;
 			break;
 		}
@@ -2605,6 +2067,7 @@ public class MP
 				try {
 					j = (JSONObject) api(sb.toString());
 				} catch (APIException e) {
+					if (e.cause != null) throw e;
 					// treat api errors as proper answers,
 					// since it will probably be a timeout error
 					if (e.response instanceof JSONObject) {
@@ -2710,130 +2173,7 @@ public class MP
 			break;
 		}
 		case RUN_LOAD_PLAYLIST: {
-			int mode;
-			{
-				String s = ((String[]) param)[1];
-				if (s == null) {
-					mode = 0;
-				} else mode = s.charAt(0) - '0';
-			}
-			String peer = ((String[]) param)[0];
-			if (peer == null) {
-				peer = playlistPeer;
-			} else {
-				playlistPeer = peer;
-			}
-			try {
-				StringBuffer sb = new StringBuffer(mode == 6 ? "getMessages&media=1" : "searchMessages&filter=Music&media=1");
-				sb.append("&peer=").append(peer);
-				sb.append("&limit=").append(messagesLimit);
-				if (mode == 1 || mode == 4) {
-					sb.append("&offset_id=").append(playlist.getObject(playlist.size() - 1).getInt("id"));
-				} else if (mode == 2 || mode == 5) {
-					sb.append("&min_id=").append(playlist.getObject(0).getInt("id"));
-				} else if (mode == 3) {
-					sb.append("&offset_id=").append(((String[]) param)[2])
-					.append("&add_offset=-1");
-				} else if (mode == 6) {
-					// single file
-					sb.append("&id=").append(((String[]) param)[2]);
-				}
-
-				List list = playlistList;
-				if (list == null) {
-					list = new List(L[LPlaylist_Title], List.IMPLICIT);
-					list.addCommand(backCmd);
-					list.addCommand(nextPageCmd);
-					list.addCommand(prevPageCmd);
-					list.addCommand(List.SELECT_COMMAND);
-					list.setCommandListener(midlet);
-
-					playlistList = list;
-				}
-
-				boolean cur = false;
-				if (current == list) {
-					cur = true;
-					display(loadingAlert(null), current);
-				}
-
-				JSONObject j = (JSONObject) MP.api(sb.toString());
-				JSONArray messages = j.getArray("messages");
-				int l = messages.size();
-
-				// filter
-				if (l != 0) {
-					try {
-						for (int i = l - 1; i >= 0; --i) {
-							JSONObject media = messages.getObject(i).getObject("media");
-							String t;
-							if (!"audio/mpeg".equals(t = media.getString("mime")) && !"audio/aac".equals(t) && !"audio/midi".equals(t)) {
-								messages.remove(i);
-							}
-						}
-					} catch (Exception ignored) {}
-					l = messages.size();
-				}
-
-				if (l != 0) {
-					playlistSize = j.getInt("count", -1);
-
-					if (mode == 0 || mode == 3 || mode == 6) {
-						playlist = messages;
-						playlistOffset = j.getInt("off", 0);
-						playlistIndex = 0;
-						currentMusic = playlist.getObject(0);
-						if (mode == 3 || mode == 6) {
-							display(initPlayerForm());
-							startPlayer(currentMusic);
-						} else {
-							display(list);
-						}
-					} else if (mode == 1 || mode == 4) {
-						for (int i = 0; i < l; ++i) {
-							playlist.add(messages.getObject(i));
-						}
-						if (mode == 1) startNextMusic(playlistDirection, playlistIndex);
-					} else if (mode == 2 || mode == 5) {
-						playlistIndex += l;
-						playlistOffset -= l;
-						if (playlistOffset < 0) playlistOffset = 0;
-						for (int i = l - 1; i >= 0; --i) {
-							playlist.put(0, messages.getObject(i));
-						}
-						if (mode == 2) startNextMusic(!playlistDirection, playlistIndex);
-					}
-
-					list.deleteAll();
-					l = playlist.size();
-					String t;
-					for (int i = 0; i < l; ++i) {
-						JSONObject media = playlist.getObject(i).getObject("media");
-						sb.setLength(0);
-						if (media.has("audio") && (t = media.getObject("audio").getString("artist", null)) != null) {
-							sb.append(t).append(" - ");
-						}
-						if (media.has("audio") && (t = media.getObject("audio").getString("title", null)) != null) {
-							sb.append(t);
-						} else {
-							sb.append(media.getString("name", ""));
-						}
-						list.append(sb.toString(), null);
-					}
-					list.setSelectedIndex(playlistIndex, true);
-				} else if (mode == 3 || mode == 6) {
-					display(errorAlert("Unknown error!"), current);
-				} else if (mode == 1 || mode == 2) {
-					playerState = 0;
-				} else if (mode == 0) {
-					display(list);
-				}
-				if (mode == 6) playlist = null;
-
-				if (cur) display(list);
-			} catch (Exception e) {
-				display(errorAlert(e), current);
-			}
+			runLoadPlaylist(param);
 			break;
 		}
 		case RUN_PLAYER_LOOP: {
@@ -2918,175 +2258,7 @@ public class MP
 			break;
 		}
 		case RUN_START_PLAYER: {
-			try {
-				JSONObject msg = (JSONObject) param;
-
-				playerTitleLabel.setText(L[LLoading]);
-				playerArtistLabel.setText("");
-				try {
-					playerProgress.setValue(Gauge.CONTINUOUS_RUNNING);
-					playerProgress.setMaxValue(Gauge.INDEFINITE);
-				} catch (Exception ignored) {}
-
-				StringBuffer url = new StringBuffer(instanceUrl);
-				String name;
-				if ((name = msg.getObject("media").getString("name", null)) != null && fileRewrite) {
-					appendUrl(url.append("file/"), name);
-				} else {
-					url.append(FILE_URL);
-				}
-				url.append("?c=").append(msg.getString("peer_id"))
-						.append("&m=").append(msg.getInt("id"))
-						.append("&user=").append(user);
-
-				JSONObject media = msg.getObject("media");
-
-				if (playlistList != null) {
-					try {
-						playlistList.setSelectedIndex(playlistIndex, true);
-					} catch (Exception ignored) {
-					}
-				}
-
-				if (loadThumbs && playerCover != null && media.getBoolean("thumb", false)) {
-					String q = "min";
-					int size;
-					if (fullPlayerCover && (size = Math.min(playerForm.getWidth(), playerForm.getHeight()) - 20) > 20) {
-						q = "prev&s=".concat(Integer.toString(size));
-					}
-					MP.queueImage(new String[] { msg.getString("peer_id"), msg.getString("id"), null, "thumbr".concat(q) }, playerCover);
-					playerForm.insert(0, playerCover);
-				}
-
-				Player p;
-//#ifndef NO_FILE
-				if (playMethod == 1) { // file
-					playerTitleLabel.setText(L[LDownloading]);
-					try {
-						playerProgress.setValue(0);
-						playerProgress.setMaxValue(100);
-					} catch (Exception ignored) {}
-
-					String fileUrl;
-					try {
-						fileUrl = getAudioCacheDir();
-						String ext = media.getString("name", "");
-						int i;
-						if ((i = ext.lastIndexOf('.')) != -1) {
-							ext = ext.substring(i + 1);
-						} else {
-							ext = "mp3";
-						}
-						MP.downloadDocument(url.toString(), fileUrl = fileUrl.concat("temp.".concat(ext)), null, playerProgress, media.getInt("size", 0), false);
-					} catch (Exception e) {
-						display(errorAlert(L[LDownloadFailed_Alert] + " \n" + e), current);
-						throw cancelException;
-					}
-
-					try {
-						playerProgress.setValue(Gauge.CONTINUOUS_RUNNING);
-						playerProgress.setMaxValue(Gauge.INDEFINITE);
-					} catch (Exception ignored) {}
-
-					int method = playerCreateMethod;
-					if (method == 0) { // auto
-						if (series40) {
-							method = 2;
-						} else {
-							method = 1;
-						}
-					}
-					if (method == 2) { // pass connector stream
-						p = Manager.createPlayer(Connector.openInputStream(fileUrl), media.getString("mime", "audio/mpeg"));
-					} else { // pass url
-						p = Manager.createPlayer(fileUrl);
-					}
-				} else
-//#endif
-				{ // stream
-					int method = playerCreateMethod;
-					if (method == 0) { // auto
-						if (series40) {
-							try {
-								Class.forName("com.sun.mmedia.protocol.CommonDS");
-								// s40v1 uses sun impl for media and i/o, so it should work fine
-								method = 1;
-							} catch (Exception e) {
-								// s40v2+ breaks http locator parsing
-								method = 2;
-							}
-						} else {
-							method = 1;
-							if (symbian) {
-								String platform = System.getProperty("microedition.platform");
-								if (symbianJrt &&
-										(platform.indexOf("java_build_version=2.") != -1
-												|| platform.indexOf("java_build_version=1.4") != -1)) {
-									// emc (s60v5+), supports mp3 streaming
-								} else if (checkClass("com.symbian.mmapi.PlayerImpl")) {
-									// uiq
-								} else {
-									// mmf (s60v3.2-)
-									method = 2;
-								}
-							} else if (blackberry) {
-								method = 2;
-							}
-						}
-					}
-					if (method == 2) { // pass connector stream
-						p = Manager.createPlayer(openHttpConnection(url.toString()).openInputStream(),
-								media.getString("mime", "audio/mpeg"));
-					} else { // pass url
-						if (blackberry && blackberryNetwork == 1) {
-							url.append(";deviceside=true;interface=wifi");
-						}
-						if (symbian && !symbianJrt && url.charAt(4) == 's') {
-							// 9.2 and earlier do not support https protocol in jsr135
-							url.deleteCharAt(4);
-						}
-						p = Manager.createPlayer(url.toString());
-					}
-				}
-
-				try {
-					playerProgress.setValue(0);
-					playerProgress.setMaxValue(100);
-				} catch (Exception ignored) {}
-
-				String t;
-				if (playerTitleLabel != null) {
-					if (!media.has("audio") || (t = media.getObject("audio").getString("title", null)) == null) {
-						if ((t = name) == null) {
-							t = L[LUnknownTrack];
-						}
-					}
-					playerTitleLabel.setText(t);
-				}
-				if (playerArtistLabel != null) {
-					if (!media.has("audio") || (t = media.getObject("audio").getString("artist", null)) == null) {
-						t = "";
-					}
-					playerArtistLabel.setText(t);
-				}
-
-				p.addPlayerListener(midlet);
-				currentPlayer = p;
-
-				p.realize();
-				try {
-					((VolumeControl) p.getControl("VolumeControl")).setLevel(playerVolume);
-				} catch (Throwable ignored) {}
-				p.prefetch();
-				p.start();
-				playerState = 1;
-			} catch (Exception e) {
-				if (e != cancelException) {
-					display(errorAlert(e), current);
-				}
-				closePlayer();
-				playerState = 0;
-			}
+			runStartPlayer(param);
 			break;
 		}
 		case RUN_OPEN_URL: {
@@ -3179,122 +2351,7 @@ public class MP
 			break;
 		}
 		case RUN_START_VOICE_PLAYER: {
-			try {
-				try {
-					voiceProgress.setValue(Gauge.CONTINUOUS_RUNNING);
-					voiceProgress.setMaxValue(Gauge.INDEFINITE);
-				} catch (Exception ignored) {}
-
-				StringBuffer url = new StringBuffer(instanceUrl);
-				url.append(VOICE_URL);
-				url.append("?c=").append(voicePeer)
-						.append("&m=").append(voiceMessageId)
-						.append("&user=").append(user);
-
-				Player p;
-//#ifndef NO_FILE
-				if (playMethod == 1) { // file
-					voiceAlert.setString(L[LDownloading]);
-					try {
-						voiceProgress.setValue(0);
-						voiceProgress.setMaxValue(100);
-					} catch (Exception ignored) {}
-
-					String fileUrl;
-					try {
-						fileUrl = getAudioCacheDir();
-						MP.downloadDocument(url.toString(), fileUrl = fileUrl.concat("temp.mp3"), null, voiceProgress, 0, false);
-					} catch (Exception e) {
-						display(errorAlert(L[LDownloadFailed_Alert] + " \n" + e), current);
-						throw cancelException;
-					}
-
-					try {
-						voiceProgress.setValue(Gauge.CONTINUOUS_RUNNING);
-						voiceProgress.setMaxValue(Gauge.INDEFINITE);
-					} catch (Exception ignored) {}
-
-					int method = playerCreateMethod;
-					if (method == 0) { // auto
-						if (series40) {
-							method = 2;
-						} else {
-							method = 1;
-						}
-					}
-					if (method == 2) { // pass connector stream
-						p = Manager.createPlayer(Connector.openInputStream(fileUrl), "audio/mpeg");
-					} else { // pass url
-						p = Manager.createPlayer(fileUrl);
-					}
-				} else
-//#endif
-				{ // stream
-					int method = playerCreateMethod;
-					if (method == 0) { // auto
-						if (series40) {
-							try {
-								Class.forName("com.sun.mmedia.protocol.CommonDS");
-								// s40v1 uses sun impl for media and i/o, so it should work fine
-								method = 1;
-							} catch (Exception e) {
-								// s40v2+ breaks http locator parsing
-								method = 2;
-							}
-						} else {
-							method = 1;
-							if (symbian) {
-								String platform = System.getProperty("microedition.platform");
-								if (symbianJrt &&
-										(platform.indexOf("java_build_version=2.") != -1
-												/* || platform.indexOf("java_build_version=1.4") != -1 */)) {
-									// emc (s60v5+), supports mp3 streaming
-								} else if (checkClass("com.symbian.mmapi.PlayerImpl")) {
-									// uiq
-								} else {
-									// mmf (s60v3.2-)
-									method = 2;
-								}
-							} else if (blackberry) {
-								method = 2;
-							}
-						}
-					}
-					if (method == 2) { // pass connector stream
-						p = Manager.createPlayer(openHttpConnection(url.toString()).openInputStream(), "audio/mpeg");
-					} else { // pass url
-						if (blackberry && blackberryNetwork == 1) {
-							url.append(";deviceside=true;interface=wifi");
-						}
-						if (symbian && !symbianJrt && url.charAt(4) == 's') {
-							// 9.2 and earlier do not support https protocol in jsr135
-							url.deleteCharAt(4);
-						}
-						p = Manager.createPlayer(url.toString());
-					}
-				}
-
-				try {
-					voiceProgress.setValue(0);
-					voiceProgress.setMaxValue(100);
-				} catch (Exception ignored) {}
-
-				p.addPlayerListener(midlet);
-				voicePlayer = p;
-
-				p.realize();
-				try {
-					((VolumeControl) p.getControl("VolumeControl")).setLevel(voiceVolume);
-				} catch (Throwable ignored) {}
-				p.prefetch();
-				p.start();
-				voiceState = 1;
-				voiceAlert.setString(voiceFrom);
-			} catch (Exception e) {
-				display(errorAlert(e), current);
-				closeVoicePlayer();
-				voiceState = 0;
-			}
+			runStartVoicePlayer();
 			break;
 		}
 		case RUN_VOICE_LOOP: {
@@ -3432,8 +2489,1029 @@ public class MP
 			}
 			break;
 		}
+		case RUN_MARK_AS_READ: {
+			try {
+				Object[] params = (Object[]) param;
+				MP.api("readMessages&peer=" + params[0] + "&max=" + params[1]);
+			} catch (Exception ignored) {}
+			break;
+		}
 		}
 //		running--;
+	}
+
+	private void runImages() {
+		try {
+			//noinspection InfiniteLoopStatement // intended use
+			while (true) {
+				synchronized (imagesLoadLock) {
+					imagesLoadLock.wait();
+				}
+				//noinspection BusyWait
+				Thread.sleep(200);
+				while (imagesToLoad.size() != 0) {
+					Object[] o;
+
+					try {
+						synchronized (imagesLoadLock) {
+							o = (Object[]) imagesToLoad.elementAt(0);
+							imagesToLoad.removeElementAt(0);
+						}
+					} catch (Exception e) {
+						continue;
+					}
+
+					if (o == null) continue;
+
+					Object src = (Object) o[0];
+					Object target = o[1];
+
+					if (src == null) continue;
+
+					try {
+						String url;
+						Image img = null;
+//#ifndef NO_AVATARS
+						String recordName = null;
+						if (src instanceof String) { // avatar or emoji
+//#ifndef NO_EMOJI
+							if (target instanceof UILabel) {
+								// emoji
+								if (MP.emojiBundled) {
+									img = Image.createImage('/' + (String) src + ".png");
+
+									UILabel.emojiTable.put(src, img);
+									((UILabel) target).requestPaint();
+									continue;
+								}
+
+								recordName = EMOJI_RECORD_PREFIX.concat((String) src);
+								url = EMOJI_URL + (String) src + ".png";
+
+								try {
+									RecordStore r = RecordStore.openRecordStore(recordName, false);
+									try {
+										byte[] b = r.getRecord(1);
+										img = Image.createImage(b, 0, b.length);
+
+										UILabel.emojiTable.put(src, img);
+										((UILabel) target).requestPaint();
+										continue;
+									} finally {
+										r.closeRecordStore();
+									}
+								} catch (Exception ignored) {}
+							} else
+//#endif
+							{
+								// avatar
+								recordName = AVATAR_RECORD_PREFIX + avatarSize + "r" + (String) src;
+								url = instanceUrl + AVA_URL + "?a&c=" + ((String) src)
+										+ "&p=r" + /*(roundAvatars ? "c" : "") +*/ avatarSize;
+
+								// load avatar from cache
+								if ((avatarsCache & 1) == 1 && imagesCache.containsKey(src)) {
+									img = (Image) imagesCache.get(src);
+								} else if ((avatarsCache & 2) == 2) {
+									try {
+										RecordStore r = RecordStore.openRecordStore(recordName, false);
+										try {
+											byte[] b = r.getRecord(1);
+											img = Image.createImage(b, 0, b.length);
+											if (roundAvatars) img = roundImage(img);
+										} finally {
+											r.closeRecordStore();
+										}
+									} catch (Exception ignored) {}
+								}
+							}
+						} else
+//#endif
+							if (src instanceof String[]) { // message file
+								String peer = ((String[]) src)[0];
+								String id = ((String[]) src)[1];
+								String p = ((String[]) src)[3];
+								StringBuffer sb = new StringBuffer(instanceUrl);
+								sb.append(FILE_URL)
+								.append("?a&c=").append(peer)
+								.append("&m=").append(id)
+								.append("&p=").append(p);
+								if (p.indexOf("&s=") == -1) {
+									sb.append("&s=").append(photoSize);
+								}
+								url = sb.toString();
+							} else if (src instanceof JSONObject) { // sticker or document
+								url = instanceUrl + FILE_URL + "?a&sticker=" + ((JSONObject) src).getString("id")
+										+ "&access_hash=" + ((JSONObject) src).getString("access_hash") + "&s=" + stickerPreviewSize + "&p=r" +
+										("application/x-tgsticker".equals(((JSONObject) src).getString("mime", ""))
+												? "tgss" : "sprevs");
+//#ifndef NO_CHAT_CANVAS
+							} else if (src instanceof UIMessage) {
+								UIMessage msg = (UIMessage) src;
+								StringBuffer sb = new StringBuffer(instanceUrl);
+								sb.append(FILE_URL)
+								.append("?a&c=").append(msg.peerId)
+								.append("&m=").append(msg.id)
+								.append("&p=");
+								if (msg.photo) {
+									sb.append("rprev&s=").append(photoSize);
+								} else if (msg.animatedSticker) {
+									sb.append("rtgs");
+									if (pngStickers) {
+										sb.append('p');
+									}
+									sb.append("s&s=").append(photoSize);
+								} else if (msg.sticker) {
+									sb.append("rsticker");
+									if (pngStickers) {
+										sb.append('p');
+									}
+									sb.append("&s=").append(photoSize);
+								} else {
+									// document thumbnail
+									sb.append("thumbrsprevs&s=").append(MP.smallBoldFontHeight + MP.smallPlainFontHeight - 2);
+								}
+								url = sb.toString();
+//#endif
+							} else {
+								continue;
+							}
+						if (img == null) {
+							try {
+								byte[] b = getUniversal(url);
+//#ifndef NO_AVATARS
+								if (recordName != null) {
+									// save avatar to storage cache
+									if ((avatarsCache & 2) == 2) {
+										try {
+											RecordStore.deleteRecordStore(recordName);
+										} catch (Exception ignored) {}
+										try {
+											RecordStore r = RecordStore.openRecordStore(recordName, true);
+											try {
+												r.addRecord(b, 0, b.length);
+											} finally {
+												r.closeRecordStore();
+											}
+										} catch (Exception ignored) {}
+									}
+								}
+//#endif
+								img = Image.createImage(b, 0, b.length);
+//#ifndef NO_EMOJI
+								if (target instanceof UILabel) {
+									UILabel.emojiTable.put(src, img);
+									((UILabel) target).requestPaint();
+									continue;
+								}
+//#endif
+//#ifndef NO_AVATARS
+								if (recordName != null && roundAvatars)
+									img = roundImage(img);
+//#endif
+							} catch (Exception e) {
+								e.printStackTrace();
+								if (src instanceof String) {
+									img = ((String) src).charAt(0) == '-' ? chatDefaultImg : userDefaultImg;
+								}
+							}
+						}
+
+						if (img == null) continue;
+//#ifndef NO_AVATARS
+						// save avatar to hashtable cache
+						if (recordName != null && (avatarsCache & 1) == 1) {
+							if (imagesCache.size() > avatarsCacheThreshold) {
+								imagesCache.clear();
+							}
+							imagesCache.put(src, img);
+						}
+//#endif
+
+						putImage(target, img);
+					} catch (OutOfMemoryError e) {
+						emergencyGc();
+					} catch (Exception e) {
+						e.printStackTrace();
+					}
+				}
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
+
+	private void runSendMessage(Object param) {
+		try {
+			String text = (String) ((Object[]) param)[0];
+			String writeTo = (String) ((Object[]) param)[1];
+			String replyTo = (String) ((Object[]) param)[2];
+			String edit = (String) ((Object[]) param)[3];
+			Object file = ((Object[]) param)[4];
+			String fwdPeer = (String) ((Object[]) param)[6];
+			String fwdMsg = (String) ((Object[]) param)[7];
+//#ifndef NO_CHAT_CANVAS
+			UIMessage[] fwdMsgs = ((Object[]) param).length < 9 ? null : (UIMessage[]) ((Object[]) param)[8];
+//#endif
+			String top = ((Object[]) param).length < 10 ? null : (String) ((Object[]) param)[9];
+
+//#ifndef NO_FILE
+			boolean[] sendChoice = (boolean[]) ((Object[]) param)[5];
+			boolean voice = false;
+			Alert alert = null;
+			try {
+				if (sendChoice != null || file != null) {
+					alert = new Alert(symbian ? L[Lmpgram] : "");
+					alert.setString(L[LSending]);
+					alert.setIndicator(new Gauge(null, false, Gauge.INDEFINITE, Gauge.CONTINUOUS_RUNNING));
+					alert.addCommand(cancelUploadCmd);
+					alert.setCommandListener(this);
+					alert.setTimeout(Alert.FOREVER);
+					display(alert, current);
+				}
+			} catch (Exception ignored) {}
+//#endif
+
+			if (file instanceof String && ((String) file).length() <= 8) {
+				file = null;
+			}
+			StringBuffer sb;
+			if (edit != null) {
+				sb = new StringBuffer("editMessage");
+				sb.append("&peer=").append(writeTo)
+				.append("&id=").append(edit);
+				if (replyTo != null) {
+					sb.append("&reply=").append(replyTo);
+				}
+			} else {
+				sb = new StringBuffer(file != null ? "sendMedia" : "sendMessage");
+				sb.append("&peer=").append(writeTo);
+				if (replyTo != null) {
+					sb.append("&reply=").append(replyTo);
+				}
+				if (top != null) {
+					sb.append("&top=").append(top);
+				}
+//#ifndef NO_FILE
+				if (sendChoice != null) {
+					if (sendChoice[0]) {
+						sb.append("&uncompressed=1");
+					}
+					if (sendChoice.length > 1 && sendChoice[1]) {
+						sb.append("&spoiler=1");
+					}
+					if (sendChoice.length > 2 && sendChoice[2]) {
+						sb.append("&voice=1");
+						voice = true;
+					}
+				}
+//#endif
+//#ifndef NO_CHAT_CANVAS
+				if (fwdMsgs != null && fwdMsgs.length != 0) {
+					if (fwdMsgs.length == 1) {
+						sb.append("&fwd_from=").append(fwdMsgs[0].peerId)
+						.append("&id=").append(fwdMsgs[0].id);
+					} else {
+						sb.append("&fwd_from=").append(fwdMsgs[0].peerId)
+						.append("&id=");
+						int l = fwdMsgs.length;
+						for (int i = 0; i < l; ++i) {
+							sb.append(fwdMsgs[i].id).append(',');
+						}
+						sb.setLength(sb.length() - 1);
+					}
+				} else
+//#endif
+					if (fwdPeer != null && fwdMsg != null) {
+						sb.append("&fwd_from=").append(fwdPeer)
+						.append("&id=").append(fwdMsg);
+					}
+			}
+			sb.append("&r=").append(System.currentTimeMillis());
+//#ifndef NO_FILE
+			try {
+				if (!checkClass("javax.microedition.io.file.FileConnection")) throw new Error();
+				postMessage(sb.toString(), file, text, alert, voice);
+			} catch (Error e)
+//#endif
+			{
+//#ifndef NO_FILE
+				if (e instanceof OutOfMemoryError) {
+					emergencyGc();
+					display(errorAlert(L[LNotEnoughMemory_Alert]), current);
+					return;
+				}
+//#endif
+				api(appendUrl(sb.append("&text="), text).toString());
+			}
+
+			// cancel alerts
+			display(current);
+			Thread.sleep(10);
+
+			// go back to chat screen
+			if (!(current instanceof MPChat)) {
+				commandAction(backCmd, current);
+			} else {
+				((MPChat) current).sent();
+			}
+
+			if (reopenChat || !longpoll || !((MPChat) current).updating() || !((MPChat) current).endReached()) {
+				// load latest messages
+				commandAction(latestCmd, current);
+				// for some reason these commented lines cause weird crash on nokia e52
+//				} else if (display.getCurrent() != current) {
+//					display(current);
+			}
+//				display(infoAlert(L[LMessageSent_Alert]), current);
+		} catch (Exception e) {
+			e.printStackTrace();
+			if (e == cancelException) {
+				display(alert(null, L[LDownloadCanceled_Alert], AlertType.WARNING), current);
+			} else {
+				display(errorAlert(L[LMessageSendFailed_Alert] + " \n" + e), current);
+			}
+		} finally {
+			sending = false;
+			if (current instanceof MPChat) {
+				((MPChat) current).updateSending();
+			}
+		}
+	}
+
+	private void runChatUpdates(Object param) {
+		if (MP.updatesThread != null) {
+			try {
+				cancel(MP.updatesThread, true);
+				while (MP.updatesThread != null || MP.updatesRunning) {
+					//noinspection BusyWait
+					Thread.sleep(1000L);
+				}
+			} catch (Exception ignored) {}
+		}
+		Thread thread;
+		updatesThread = updatesThreadCopy = thread = Thread.currentThread();
+		updatesRunning = true;
+		MPChat form = (MPChat) param;
+		try {
+			StringBuffer sb = new StringBuffer();
+			JSONObject j;
+
+			int offset = 0;
+			int fails = 0;
+			boolean check = true;
+			while (form.updating() && updatesThread == thread) {
+				try {
+					if (!form.updating() || updatesThread != thread) break;
+					if (!form.isShown() || paused) {
+						updatesSleeping = true;
+						//noinspection BusyWait
+						Thread.sleep(updatesDelay);
+						updatesSleeping = false;
+						continue;
+					}
+					//noinspection BusyWait
+					Thread.sleep(10);
+					if (check) {
+						form.setConnecting(true);
+						sb.setLength(0);
+						sb.append("getLastUpdate&peer=").append(form.id());
+						if (offset <= 0) {
+							sb.append("&id=").append(form.firstMsgId());
+						}
+						try {
+							j = ((JSONObject) api(sb.toString())).getObject("res");
+							int off = j.getInt("update_id");
+							if (!j.getBoolean("exact", false))
+								off -= 1;
+							if (offset <= 0 || off < offset)
+								offset = off;
+							form.setConnecting(false);
+						} catch (Exception ignored) {}
+						check = false;
+					}
+					if (!form.updating() || updatesThread != thread) break;
+
+					sb.setLength(0);
+					sb.append("updates&media=1&read=1&peer=").append(form.id())
+					.append("&offset=").append(offset)
+					.append("&timeout=").append(longpoll ? updatesTimeout : 1)
+					.append("&message=").append(form.firstMsgId())
+					.append("&limit=200&p=2");
+					if (!longpoll) {
+						sb.append("&longpoll=0");
+					}
+					if (form.topMsgId() != 0) {
+						sb.append("&top_msg=").append(form.topMsgId());
+					}
+
+					j = (JSONObject) api(sb.toString());
+
+					form.setConnecting(false);
+
+					if (j.has("cancel")) {
+						throw cancelException;
+					}
+
+					JSONArray updates = j.getArray("res");
+					int l = updates.size();
+
+					for (int i = 0; i < l; ++i) {
+						JSONObject update = updates.getObject(i);
+						offset = update.getInt("update_id");
+						update = update.getObject("update");
+						String type = update.getString("_");
+						if ("updateUserStatus".equals(type)) {
+							form.handleUpdate(MPChat.UPDATE_USER_STATUS, update);
+						} else if ("updateUserTyping".equals(type)
+								|| "updateChatUserTyping".equals(type)
+								|| "updateChannelUserTyping".equals(type)) {
+							form.handleUpdate(MPChat.UPDATE_USER_TYPING, update);
+						} else if ("updateNewMessage".equals(type)
+								|| "updateNewChannelMessage".equals(type)) {
+							form.handleUpdate(MPChat.UPDATE_NEW_MESSAGE, update);
+						} else if ("updateDeleteChannelMessages".equals(type)) {
+							form.handleUpdate(MPChat.UPDATE_DELETE_MESSAGES, update);
+						} else if ("updateEditMessage".equals(type)
+								|| "updateEditChannelMessage".equals(type)) {
+							form.handleUpdate(MPChat.UPDATE_EDIT_MESSAGE, update);
+						} else if ("updateReadHistoryOutbox".equals(type)
+								|| "updateReadChannelOutbox".equals(type)) {
+							form.handleUpdate(MPChat.UPDATE_READ_OUTBOX, update);
+						} else if ("updateMessagePoll".equals(type)) {
+							form.handleUpdate(MPChat.UPDATE_MESSAGE_POLL, update);
+						}
+					}
+
+					if (!longpoll) {
+						updatesSleeping = true;
+						//noinspection BusyWait
+						Thread.sleep(updatesTimeout * 1000L);
+						updatesSleeping = false;
+					}
+					if (fails != 0) --fails;
+				} catch (Exception e) {
+					String s = e.toString();
+					if (s.indexOf("Interrupted") != -1 || e == cancelException) {
+						if (s.indexOf("timed out") != -1 || s.indexOf("K00df") != -1) {
+							check = true;
+							continue;
+						}
+						form.setUpdating(false);
+						break;
+					}
+					e.printStackTrace();
+					check = true;
+					if (++fails >= 5 && form.updating()) {
+						form.setConnecting(false);
+						form.setUpdating(false);
+						if (form.isShown()) {
+							MP.lastUpdateFail = System.currentTimeMillis();
+							display(errorAlert("Updates thread died! \n".concat(e.toString())), null);
+						}
+						break;
+					}
+					form.setConnecting(true);
+					updatesSleeping = true;
+					//noinspection BusyWait
+					Thread.sleep(updatesDelay);
+					updatesSleeping = false;
+				}
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+		} finally {
+			if (form != null && form.updating()) {
+				form.setUpdating(false);
+			}
+			if (updatesThread == thread)
+				updatesThread = null;
+			updatesRunning = false;
+			updatesSleeping = false;
+		}
+	}
+
+	private void runKeepAlive() {
+		try {
+			boolean wasShown = false;
+			StringBuffer sb = new StringBuffer();
+			JSONObject j;
+
+			int offset = 0;
+			boolean check = true;
+			while (user != null
+					&& (keepAlive
+//#ifndef NO_NOTIFY
+					|| notifications
+//#endif
+			)) {
+				if (economyMode) {
+					// Battery-saving mode: keep the thread parked without any network activity.
+					//noinspection BusyWait
+					Thread.sleep(3000);
+					continue;
+				}
+				//noinspection BusyWait
+				Thread.sleep(wasShown ? pushInterval : pushBgInterval);
+				if (
+//#ifndef NO_NOTIFY
+						!notifications &&
+//#endif
+						(threadConnections.size() != 0
+						|| ((playerState == 1 || voiceState == 1) && (reopenChat || series40))))
+					continue;
+
+				boolean shown = false;
+				try {
+					Displayable c = display.getCurrent();
+					shown = !paused && c != null && c.isShown();
+				} catch (Exception ignored) {}
+
+				// update status
+				if (keepAlive) {
+					try {
+						if ((shown && !notifications) || wasShown != shown) {
+							api(wasShown != shown ?
+									("updateStatus".concat(!shown ? "&off=1" : "")) : "me");
+						}
+						wasShown = shown;
+					} catch (Exception ignored) {}
+				}
+
+//#ifndef NO_NOTIFY
+				// get notifications
+				if (!notifications && (!chatsList.isShown()))
+					continue;
+				if (updatesThread != null && !paused) {
+					check = true;
+					continue;
+				}
+				try {
+					while (check && user != null) {
+						try {
+							j = ((JSONObject) api("getLastUpdate")).getObject("res");
+							int off = j.getInt("update_id");
+							if (!j.getBoolean("exact", false))
+								off -= 1;
+							if (offset <= 0 || off < offset)
+								offset = off;
+						} catch (Exception ignored) {
+							//noinspection BusyWait
+							Thread.sleep(2000);
+							continue;
+						}
+						check = false;
+						break;
+					}
+
+					sb.setLength(0);
+					sb.append("notifications")
+					.append("&offset=").append(offset)
+					.append("&mu=").append(muteUsers ? '1' : '0')
+					.append("&mc=").append(muteChats ? '1' : '0')
+					.append("&mb=").append(muteBroadcasts ? '1' : '0')
+					;
+					if (shown) sb.append("&online=1");
+
+					j = (JSONObject) api(sb.toString());
+
+					JSONArray updates = j.getArray("res");
+
+					offset = j.getInt("offset");
+
+					handleNotifications(updates, sb);
+				} catch (Exception e) {
+					e.printStackTrace();
+					String s = e.toString();
+					if ((s.indexOf("timed out") == -1 && s.indexOf("K00df") == -1 && s.indexOf("Interrupted") != -1)
+							|| e == cancelException) {
+						break;
+					}
+					check = true;
+				}
+//#endif
+			}
+		} catch (Exception ignored) {}
+	}
+
+	private void runLoadPlaylist(Object param) {
+		int mode;
+		{
+			String s = ((String[]) param)[1];
+			if (s == null) {
+				mode = 0;
+			} else mode = s.charAt(0) - '0';
+		}
+		String peer = ((String[]) param)[0];
+		if (peer == null) {
+			peer = playlistPeer;
+		} else {
+			playlistPeer = peer;
+		}
+		try {
+			StringBuffer sb = new StringBuffer(mode == 6 ? "getMessages&media=1" : "searchMessages&filter=Music&media=1");
+			sb.append("&peer=").append(peer)
+			.append("&limit=").append(messagesLimit);
+			if (mode == 1 || mode == 4) {
+				sb.append("&offset_id=").append(playlist.getObject(playlist.size() - 1).getInt("id"));
+			} else if (mode == 2 || mode == 5) {
+				sb.append("&min_id=").append(playlist.getObject(0).getInt("id"));
+			} else if (mode == 3) {
+				sb.append("&offset_id=").append(((String[]) param)[2])
+						.append("&add_offset=-1");
+			} else if (mode == 6) {
+				// single file
+				sb.append("&id=").append(((String[]) param)[2]);
+			}
+
+			List list = playlistList;
+			if (list == null) {
+				list = new List(L[LPlaylist_Title], List.IMPLICIT);
+				list.addCommand(backCmd);
+				list.addCommand(nextPageCmd);
+				list.addCommand(prevPageCmd);
+				list.addCommand(List.SELECT_COMMAND);
+				list.setCommandListener(midlet);
+
+				playlistList = list;
+			}
+
+			boolean cur = false;
+			if (current == list) {
+				cur = true;
+				display(loadingAlert(null), current);
+			}
+
+			JSONObject j = (JSONObject) MP.api(sb.toString());
+			JSONArray messages = j.getArray("messages");
+			int l = messages.size();
+
+			// filter
+			if (l != 0) {
+				try {
+					for (int i = l - 1; i >= 0; --i) {
+						JSONObject media = messages.getObject(i).getObject("media");
+						String t;
+						if (!"audio/mpeg".equals(t = media.getString("mime")) && !"audio/aac".equals(t) && !"audio/midi".equals(t)) {
+							messages.remove(i);
+						}
+					}
+				} catch (Exception ignored) {}
+				l = messages.size();
+			}
+
+			if (l != 0) {
+				playlistSize = j.getInt("count", -1);
+
+				if (mode == 0 || mode == 3 || mode == 6) {
+					playlist = messages;
+					playlistOffset = j.getInt("off", 0);
+					playlistIndex = 0;
+					currentMusic = playlist.getObject(0);
+					if (mode == 3 || mode == 6) {
+						display(initPlayerForm());
+						startPlayer(currentMusic);
+					} else {
+						display(list);
+					}
+				} else if (mode == 1 || mode == 4) {
+					for (int i = 0; i < l; ++i) {
+						playlist.add(messages.getObject(i));
+					}
+					if (mode == 1) startNextMusic(playlistDirection, playlistIndex);
+				} else if (mode == 2 || mode == 5) {
+					playlistIndex += l;
+					playlistOffset -= l;
+					if (playlistOffset < 0) playlistOffset = 0;
+					for (int i = l - 1; i >= 0; --i) {
+						playlist.put(0, messages.getObject(i));
+					}
+					if (mode == 2) startNextMusic(!playlistDirection, playlistIndex);
+				}
+
+				list.deleteAll();
+				l = playlist.size();
+				String t;
+				for (int i = 0; i < l; ++i) {
+					JSONObject media = playlist.getObject(i).getObject("media");
+					sb.setLength(0);
+					if (media.has("audio") && (t = media.getObject("audio").getString("artist", null)) != null) {
+						sb.append(t).append(" - ");
+					}
+					if (media.has("audio") && (t = media.getObject("audio").getString("title", null)) != null) {
+						sb.append(t);
+					} else {
+						sb.append(media.getString("name", ""));
+					}
+					list.append(sb.toString(), null);
+				}
+				list.setSelectedIndex(playlistIndex, true);
+			} else if (mode == 3 || mode == 6) {
+				display(errorAlert("Unknown error!"), current);
+			} else if (mode == 1 || mode == 2) {
+				playerState = 0;
+			} else if (mode == 0) {
+				display(list);
+			}
+			if (mode == 6) playlist = null;
+
+			if (cur) display(list);
+		} catch (Exception e) {
+			display(errorAlert(e), current);
+		}
+	}
+
+	private void runStartPlayer(Object param) {
+		try {
+			JSONObject msg = (JSONObject) param;
+
+			playerTitleLabel.setText(L[LLoading]);
+			playerArtistLabel.setText("");
+			try {
+				playerProgress.setValue(Gauge.CONTINUOUS_RUNNING);
+				playerProgress.setMaxValue(Gauge.INDEFINITE);
+			} catch (Exception ignored) {}
+
+			StringBuffer url = new StringBuffer(instanceUrl);
+			String name;
+			if ((name = msg.getObject("media").getString("name", null)) != null && fileRewrite) {
+				appendUrl(url.append("file/"), name);
+			} else {
+				url.append(FILE_URL);
+			}
+			url.append("?c=").append(msg.getString("peer_id"))
+			.append("&m=").append(msg.getInt("id"))
+			.append("&user=").append(user);
+
+			JSONObject media = msg.getObject("media");
+
+			if (playlistList != null) {
+				try {
+					playlistList.setSelectedIndex(playlistIndex, true);
+				} catch (Exception ignored) {
+				}
+			}
+
+			if (loadThumbs && playerCover != null && media.getBoolean("thumb", false)) {
+				String q = "min";
+				int size;
+				if (fullPlayerCover && (size = Math.min(playerForm.getWidth(), playerForm.getHeight()) - 32) > 20) {
+					q = "prev&s=".concat(Integer.toString(size));
+				}
+				MP.queueImage(new String[] { msg.getString("peer_id"), msg.getString("id"), null, "thumbr".concat(q) }, playerCover);
+				playerForm.insert(0, playerCover);
+			}
+
+			Player p;
+//#ifndef NO_FILE
+			if (playMethod == 1) { // file
+				playerTitleLabel.setText(L[LDownloading]);
+				try {
+					playerProgress.setValue(0);
+					playerProgress.setMaxValue(100);
+				} catch (Exception ignored) {}
+
+				String fileUrl;
+				try {
+					fileUrl = getAudioCacheDir();
+					String ext = media.getString("name", "");
+					int i;
+					if ((i = ext.lastIndexOf('.')) != -1) {
+						ext = ext.substring(i + 1);
+					} else {
+						ext = "mp3";
+					}
+					MP.downloadDocument(url.toString(), fileUrl = fileUrl.concat("temp.".concat(ext)), null, playerProgress, media.getInt("size", 0), false);
+				} catch (Exception e) {
+					display(errorAlert(L[LDownloadFailed_Alert] + " \n" + e), current);
+					throw cancelException;
+				}
+
+				try {
+					playerProgress.setValue(Gauge.CONTINUOUS_RUNNING);
+					playerProgress.setMaxValue(Gauge.INDEFINITE);
+				} catch (Exception ignored) {}
+
+				int method = playerCreateMethod;
+				if (method == 0) { // auto
+					if (series40) {
+						method = 2;
+					} else {
+						method = 1;
+					}
+				}
+				if (method == 2) { // pass connector stream
+					p = Manager.createPlayer(Connector.openInputStream(fileUrl), media.getString("mime", "audio/mpeg"));
+				} else { // pass url
+					p = Manager.createPlayer(fileUrl);
+				}
+			} else
+//#endif
+			{ // stream
+				int method = playerCreateMethod;
+				if (method == 0) { // auto
+					if (series40) {
+						if (checkClass("com.sun.mmedia.protocol.CommonDS")) {
+							// s40v1 uses sun impl for media and i/o, so it should work fine
+							method = 1;
+						} else {
+							// s40v2+ breaks http locator parsing
+							method = 2;
+						}
+					} else {
+						method = 1;
+						if (symbian) {
+							String platform = System.getProperty("microedition.platform");
+							if (symbianJrt &&
+									(platform.indexOf("java_build_version=2.") != -1
+											|| platform.indexOf("java_build_version=1.4") != -1)) {
+								// emc (s60v5+), supports mp3 streaming
+							} else if (checkClass("com.symbian.mmapi.PlayerImpl")) {
+								// uiq
+							} else {
+								// mmf (s60v3.2-)
+								method = 2;
+							}
+						} else if (blackberry) {
+							method = 2;
+						}
+					}
+				}
+				if (method == 2) { // pass connector stream
+					p = Manager.createPlayer(openHttpConnection(url.toString()).openInputStream(),
+							media.getString("mime", "audio/mpeg"));
+				} else { // pass url
+//#ifdef NO_NOKIAUI
+					if (blackberry && blackberryNetwork == 1) {
+						url.append(";deviceside=true;interface=wifi");
+					}
+//#endif
+					if (symbian && !symbianJrt && url.charAt(4) == 's') {
+						// 9.2 and earlier do not support https protocol in jsr135
+						url.deleteCharAt(4);
+					}
+					p = Manager.createPlayer(url.toString());
+				}
+			}
+
+			try {
+				playerProgress.setValue(0);
+				playerProgress.setMaxValue(100);
+			} catch (Exception ignored) {}
+
+			String t;
+			if (playerTitleLabel != null) {
+				if (!media.has("audio") || (t = media.getObject("audio").getString("title", null)) == null) {
+					if ((t = name) == null) {
+						t = L[LUnknownTrack];
+					}
+				}
+				playerTitleLabel.setText(t);
+			}
+			if (playerArtistLabel != null) {
+				if (!media.has("audio") || (t = media.getObject("audio").getString("artist", null)) == null) {
+					t = "";
+				}
+				playerArtistLabel.setText(t);
+			}
+
+			p.addPlayerListener(midlet);
+			currentPlayer = p;
+
+			p.realize();
+			try {
+				((VolumeControl) p.getControl("VolumeControl")).setLevel(playerVolume);
+			} catch (Throwable ignored) {}
+			p.prefetch();
+			p.start();
+			playerState = 1;
+		} catch (Exception e) {
+			if (e != cancelException) {
+				display(errorAlert(e), current);
+			}
+			closePlayer();
+			playerState = 0;
+		}
+	}
+
+	private void runStartVoicePlayer() {
+		try {
+			try {
+				voiceProgress.setValue(Gauge.CONTINUOUS_RUNNING);
+				voiceProgress.setMaxValue(Gauge.INDEFINITE);
+			} catch (Exception ignored) {}
+
+			StringBuffer url = new StringBuffer(instanceUrl);
+			url.append(VOICE_URL);
+			url.append("?c=").append(voicePeer)
+			.append("&m=").append(voiceMessageId)
+			.append("&user=").append(user);
+
+			Player p;
+//#ifndef NO_FILE
+			if (playMethod == 1) { // file
+				voiceAlert.setString(L[LDownloading]);
+				try {
+					voiceProgress.setValue(0);
+					voiceProgress.setMaxValue(100);
+				} catch (Exception ignored) {}
+
+				String fileUrl;
+				try {
+					fileUrl = getAudioCacheDir();
+					MP.downloadDocument(url.toString(), fileUrl = fileUrl.concat("temp.mp3"), null, voiceProgress, 0, false);
+				} catch (Exception e) {
+					display(errorAlert(L[LDownloadFailed_Alert] + " \n" + e), current);
+					throw cancelException;
+				}
+
+				try {
+					voiceProgress.setValue(Gauge.CONTINUOUS_RUNNING);
+					voiceProgress.setMaxValue(Gauge.INDEFINITE);
+				} catch (Exception ignored) {}
+
+				int method = playerCreateMethod;
+				if (method == 0) { // auto
+					if (series40) {
+						method = 2;
+					} else {
+						method = 1;
+					}
+				}
+				if (method == 2) { // pass connector stream
+					p = Manager.createPlayer(Connector.openInputStream(fileUrl), "audio/mpeg");
+				} else { // pass url
+					p = Manager.createPlayer(fileUrl);
+				}
+			} else
+//#endif
+			{ // stream
+				int method = playerCreateMethod;
+				if (method == 0) { // auto
+					if (series40) {
+						if (checkClass("com.sun.mmedia.protocol.CommonDS")) {
+							// s40v1 uses sun impl for media and i/o, so it should work fine
+							method = 1;
+						} else {
+							// s40v2+ breaks http locator parsing
+							method = 2;
+						}
+					} else {
+						method = 1;
+						if (symbian) {
+							String platform = System.getProperty("microedition.platform");
+							if (symbianJrt &&
+									(platform.indexOf("java_build_version=2.") != -1
+											/* || platform.indexOf("java_build_version=1.4") != -1 */)) {
+								// emc (s60v5+), supports mp3 streaming
+							} else if (checkClass("com.symbian.mmapi.PlayerImpl")) {
+								// uiq
+							} else {
+								// mmf (s60v3.2-)
+								method = 2;
+							}
+						} else if (blackberry) {
+							method = 2;
+						}
+					}
+				}
+				if (method == 2) { // pass connector stream
+					p = Manager.createPlayer(openHttpConnection(url.toString()).openInputStream(), "audio/mpeg");
+				} else { // pass url
+//#ifdef NO_NOKIAUI
+					if (blackberry && blackberryNetwork == 1) {
+						url.append(";deviceside=true;interface=wifi");
+					}
+//#endif
+					if (symbian && !symbianJrt && url.charAt(4) == 's') {
+						// 9.2 and earlier do not support https protocol in jsr135
+						url.deleteCharAt(4);
+					}
+					p = Manager.createPlayer(url.toString());
+				}
+			}
+
+			try {
+				voiceProgress.setValue(0);
+				voiceProgress.setMaxValue(100);
+			} catch (Exception ignored) {}
+
+			p.addPlayerListener(midlet);
+			voicePlayer = p;
+
+			p.realize();
+			try {
+				((VolumeControl) p.getControl("VolumeControl")).setLevel(voiceVolume);
+			} catch (Throwable ignored) {}
+			p.prefetch();
+			p.start();
+			voiceState = 1;
+			voiceAlert.setString(voiceFrom);
+		} catch (Exception e) {
+			display(errorAlert(e), current);
+			closeVoicePlayer();
+			voiceState = 0;
+		}
 	}
 
 //#ifndef NO_NOTIFY
@@ -3738,6 +3816,10 @@ public class MP
 			if (c == canvasOkCmd) {
 				//noinspection DataFlowIssue
 				((MPCanvas) d).key(-5, false);
+				return;
+			}
+			if (c == markAsReadCmd) {
+				((ChatsCanvas) d).markAsRead();
 				return;
 			}
 //#endif
@@ -4117,436 +4199,17 @@ public class MP
 		{ // settings
 			if (c == settingsCmd) {
 				if (settingsForm == null) {
-					Form f = settingsForm = new Form(L[LSettings]);
-					f.addCommand(backCmd);
-					f.setCommandListener(this);
-					StringItem s;
-					int i;
-
-
-//#ifndef NO_LANGS
-					langChoice = new ChoiceGroup(L[LLanguage], Choice.POPUP, LANGS[1], null);
-					for (i = 0; i < LANGS[0].length; ++i) {
-						if (lang.equals(LANGS[0][i])) {
-							langChoice.setSelectedIndex(i, true);
-							break;
-						}
-					}
-					langChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-					f.append(langChoice);
-//#endif
-
-					// UI
-					{
-						Form ui = settingsUiForm = new Form(L[LSettings]);
-						ui.addCommand(backCmd);
-						ui.setCommandListener(this);
-
-//#ifndef NO_CHAT_CANVAS
-						themeChoice = new ChoiceGroup(L[LTheme], Choice.POPUP, THEMES[1], null);
-						for (i = 0; i < THEMES[0].length; ++i) {
-							if (theme.equals(THEMES[0][i])) {
-								themeChoice.setSelectedIndex(i, true);
-								break;
-							}
-						}
-						themeChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						ui.append(themeChoice);
-
-//#ifndef NO_FILE
-						wallpaperPathField = new TextField(L[LChatWallpaper], wallpaperPath, 500, TextField.ANY);
-						wallpaperPathField.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						ui.append(wallpaperPathField);
-
-						s = new StringItem(null, "...", Item.BUTTON);
-						s.setDefaultCommand(wallpaperPathCmd);
-						s.setItemCommandListener(this);
-						s.setLayout(Item.LAYOUT_LEFT | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						ui.append(s);
-//#endif
-//#endif
-
-						uiChoice = new ChoiceGroup("", Choice.MULTIPLE, new String[] {
-//#ifndef NO_CHAT_CANVAS
-								L[LLegacyUI],
-//#endif
-								L[LReversedChat],
-//#ifndef NO_CHAT_CANVAS
-								L[LChatAvatar],
-//#endif
-								L[LShowChatStatus],
-								L[LShowMedia],
-								L[LBuiltinImageViewer],
-								L[LLargeMusicCover],
-//#ifndef NO_CHAT_CANVAS
-//#ifndef NO_EMOJI
-								L[LShowEmoji],
-//#endif
-								L[LFastScrolling],
-//#endif
-								L[L12HourTimeFormat],
-						}, null);
-						i = 0;
-//#ifndef NO_CHAT_CANVAS
-						uiChoice.setSelectedIndex(i++, legacyChatUI);
-//#endif
-						uiChoice.setSelectedIndex(i++, reverseChat);
-//#ifndef NO_CHAT_CANVAS
-						uiChoice.setSelectedIndex(i++, chatAvatar);
-//#endif
-						uiChoice.setSelectedIndex(i++, chatStatus);
-						uiChoice.setSelectedIndex(i++, showMedia);
-						uiChoice.setSelectedIndex(i++, useView);
-						uiChoice.setSelectedIndex(i++, fullPlayerCover);
-//#ifndef NO_CHAT_CANVAS
-//#ifndef NO_EMOJI
-						uiChoice.setSelectedIndex(i++, emoji);
-//#endif
-						uiChoice.setSelectedIndex(i++, fastScrolling);
-//#endif
-						uiChoice.setSelectedIndex(i, time12);
-						uiChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						ui.append(uiChoice);
-
-						legacyUiChoice = new ChoiceGroup(L[LLegacyUISettings], Choice.MULTIPLE, new String[] {
-								L[LFocusNewMessages],
-								L[LChatTextField],
-						}, null);
-
-						i = 0;
-						legacyUiChoice.setSelectedIndex(i++, focusNewMessages);
-						legacyUiChoice.setSelectedIndex(i, chatField);
-						ui.append(legacyUiChoice);
-
-						photoSizeGauge = new Gauge(L[LThumbnailsSize], true, 64, Math.min(64, photoSize / 8));
-						photoSizeGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						ui.append(photoSizeGauge);
-
-						stickerPreviewSizeGauge = new Gauge(L[LStickerPreviewSize], true, 32, Math.min(32, stickerPreviewSize / 8));
-						stickerPreviewSizeGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						ui.append(stickerPreviewSizeGauge);
-
-						chatsGauge = new Gauge(L[LChatsCount], true, 50, chatsLimit);
-						chatsGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						ui.append(chatsGauge);
-
-						msgsGauge = new Gauge(L[LMessagesCount], true, 50, messagesLimit);
-						msgsGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						ui.append(msgsGauge);
-
-						chatsFontSizeCoice = new ChoiceGroup(L[LChatsListFontSize], Choice.POPUP, new String[] {
-								L[LDefault],
-								L[LSmall],
-								L[LMedium]
-						}, null);
-						chatsFontSizeCoice.setSelectedIndex(chatsListFontSize, true);
-						ui.append(chatsFontSizeCoice);
-
-//#ifndef NO_CHAT_CANVAS
-						textMethodChoice = new ChoiceGroup(L[LKeyboard], Choice.POPUP, new String[] {
-								L[LAuto],
-								"Nokia UI",
-								"j2mekeyboard",
-								L[LFullscreenTextBox]
-						}, null);
-						textMethodChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						textMethodChoice.setSelectedIndex(textMethod, true);
-						ui.append(textMethodChoice);
-
-						s = new StringItem(null, L[Lj2mekeyboardSettings]);
-						s.setLayout(Item.LAYOUT_LEFT | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						s.setFont(smallBoldFont);
-						ui.append(s);
-
-						s = new StringItem(null, L[LInputLanguages], Item.BUTTON);
-						s.setDefaultCommand(keyboardLanguagesCmd);
-						s.setItemCommandListener(this);
-						s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						ui.append(s);
-//#endif
-					}
-					s = new StringItem(null, L[LUI], Item.BUTTON);
-					s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-					s.setItemCommandListener(this);
-					s.setDefaultCommand(settingsUiCmd);
-					f.append(s);
-
-//#ifndef NO_NOTIFY
-					// Notifications
-					{
-						Form notif = settingsNotifForm = new Form(L[LSettings]);
-						notif.addCommand(backCmd);
-						notif.setCommandListener(this);
-
-						notifyChoice = new ChoiceGroup("", ChoiceGroup.MULTIPLE, new String[] {
-								L[LEnableNotifications],
-								L[LEnableSound],
-								L[LEnableVibration],
-						}, null);
-						notifyChoice.setSelectedIndex(0, notifications);
-						notifyChoice.setSelectedIndex(1, notifySound);
-						notifyChoice.setSelectedIndex(2, notifyVibrate);
-						notifyChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						notif.append(notifyChoice);
-
-						notifyMethodChoice = new ChoiceGroup(L[LNotificationMethod], ChoiceGroup.POPUP, new String[] {
-								L[LOff],
-								L[LAlertWindow],
-//#ifndef NO_NOKIAUI
-								"Nokia UI",
-								"Pigler API"
-//#endif
-						}, null);
-						notifyMethodChoice.setSelectedIndex(Math.min(notifyMethod, notifyMethodChoice.size() - 1), true);
-						notifyMethodChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						notif.append(notifyMethodChoice);
-
-						notificationVolumeGauge = new Gauge(L[LVolume], true, 100, notificationVolume);
-						notificationVolumeGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						notif.append(notificationVolumeGauge);
-
-						pushIntervalGauge = new Gauge(L[LPushInterval], true, 120, (int) (pushInterval / 1000));
-						pushIntervalGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						notif.append(pushIntervalGauge);
-
-						pushBgIntervalGauge = new Gauge(L[LPushBackgroundInterval], true, 120, (int) (pushBgInterval / 1000));
-						pushBgIntervalGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						notif.append(pushBgIntervalGauge);
-					}
-					s = new StringItem(null, L[LNotifications], Item.BUTTON);
-					s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-					s.setItemCommandListener(this);
-					s.setDefaultCommand(settingsNotifCmd);
-					f.append(s);
-//#endif
-
-					// Behavior
-					{
-						Form beh = settingsBehForm = new Form(L[LSettings]);
-						beh.addCommand(backCmd);
-						beh.setCommandListener(this);
-
-						if (blackberry) {
-							networkChoice = new ChoiceGroup(L[LNetworkAccess], Choice.POPUP, new String[] {
-									L[LMobileData],
-									L[LWiFi]
-							}, null);
-							networkChoice.setSelectedIndex(blackberryNetwork == -1 ? 0 : blackberryNetwork, true);
-							networkChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-							beh.append(networkChoice);
-						}
-
-						behChoice = new ChoiceGroup("", Choice.MULTIPLE, new String[] {
-//#ifndef NO_ZIP
-								L[LUseCompression],
-//#endif
-								L[LLoadMediaThumbnails],
-//#ifndef NO_AVATARS
-								L[LLoadAvatars],
-								L[LRoundAvatars],
-//#endif
-								L[LChatAutoUpdate],
-						}, null);
-						i = 0;
-//#ifndef NO_ZIP
-						behChoice.setSelectedIndex(i++, compress);
-//#endif
-						behChoice.setSelectedIndex(i++, loadThumbs);
-//#ifndef NO_AVATARS
-						behChoice.setSelectedIndex(i++, loadAvatars);
-						behChoice.setSelectedIndex(i++, roundAvatars);
-//#endif
-						behChoice.setSelectedIndex(i, chatUpdates);
-						behChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						beh.append(behChoice);
-
-						updateTimeoutGauge = new Gauge(L[longpoll ? LUpdatesTimeout : LUpdatesInterval], true, 20, updatesTimeout / 5);
-						updateTimeoutGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						beh.append(updateTimeoutGauge);
-
-//#ifndef NO_FILE
-						// downloads
-
-						downloadMethodChoice = new ChoiceGroup(L[LDownloadMethod], Choice.POPUP, new String[] {
-								L[LAlwaysAsk],
-								L[LInApp],
-								L[LWithBrowser]
-						}, null);
-						downloadMethodChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						downloadMethodChoice.setSelectedIndex(downloadMethod, true);
-						beh.append(downloadMethodChoice);
-
-						downloadPathField = new TextField(L[LDownloadPath], downloadPath, 500, TextField.ANY);
-						downloadPathField.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						beh.append(downloadPathField);
-
-						s = new StringItem(null, "...", Item.BUTTON);
-						s.setDefaultCommand(downloadPathCmd);
-						s.setItemCommandListener(this);
-						s.setLayout(Item.LAYOUT_LEFT | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						beh.append(s);
-//#endif
-
-//#ifndef NO_FILE
-						playMethodChoice = new ChoiceGroup(L[LPlaybackMethod], Choice.POPUP, new String[] {
-								L[LStream],
-								L[LCacheToFile]
-						}, null);
-						playMethodChoice.setSelectedIndex(playMethod, true);
-						playMethodChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						beh.append(playMethodChoice);
-//#endif
-
-//#ifndef NO_AVATARS
-						avaCacheChoice = new ChoiceGroup(L[LAvatarsCaching], Choice.POPUP, new String[] {
-								L[LDisabled],
-								L[LHoldInRAM],
-								L[LStore],
-								L[LHoldInRAMandStore]
-						}, null);
-						avaCacheChoice.setSelectedIndex(avatarsCache, true);
-						avaCacheChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						beh.append(avaCacheChoice);
-//#endif
-					}
-					s = new StringItem(null, L[LBehaviour], Item.BUTTON);
-					s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-					s.setItemCommandListener(this);
-					s.setDefaultCommand(settingsBehCmd);
-					f.append(s);
-
-					// Advanced
-					{
-						Form adv = settingsAdvForm = new Form(L[LSettings]);
-						adv.addCommand(backCmd);
-						adv.setCommandListener(this);
-
-
-						advChoice = new ChoiceGroup("", ChoiceGroup.MULTIPLE, new String[] {
-//#ifndef NO_CHAT_CANVAS
-								L[LForceKeyInput],
-//#endif
-								L[LLongpoll],
-								L[LWaitForPageToLoad],
-								L[LUseJSONStream],
-								L[LFormatText],
-								L[LParseLinks],
-								L[LKeepSessionAlive],
-								L[LUseUnicode],
-//#ifndef NO_FILE
-								L[LPartialUpload],
-								"Buffered voice recording" // TODO unlocalized
-//#endif
-						}, null);
-						advChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						adv.append(advChoice);
-
-						i = 0;
-//#ifndef NO_CHAT_CANVAS
-						advChoice.setSelectedIndex(i++, forceKeyUI);
-//#endif
-						advChoice.setSelectedIndex(i++, longpoll);
-						advChoice.setSelectedIndex(i++, useLoadingForm);
-						advChoice.setSelectedIndex(i++, jsonStream);
-						advChoice.setSelectedIndex(i++, parseRichtext);
-						advChoice.setSelectedIndex(i++, parseLinks);
-						advChoice.setSelectedIndex(i++, keepAlive);
-						advChoice.setSelectedIndex(i++, utf);
-//#ifndef NO_FILE
-						advChoice.setSelectedIndex(i++, chunkedUpload);
-						advChoice.setSelectedIndex(i, bufferedRecord);
-//#endif
-
-						// images
-
-						imagesChoice = new ChoiceGroup(L[LImages], Choice.MULTIPLE, new String[] {
-								L[LMultiThreadedLoading],
-//#ifndef NO_CHAT_CANVAS
-								L[LLazyLoading],
-//#endif
-						}, null);
-
-						i = 0;
-						imagesChoice.setSelectedIndex(i++, threadedImages);
-//#ifndef NO_CHAT_CANVAS
-						imagesChoice.setSelectedIndex(i, lazyLoading);
-//#endif
-						imagesChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						adv.append(imagesChoice);
-
-						// player
-
-						playerCreateMethodChoice = new ChoiceGroup(L[LPlayerCreationMethod], Choice.POPUP, new String[] {
-								L[LAuto],
-								L[LPassURL],
-								L[LPassConnectionStream]
-						}, null);
-						playerCreateMethodChoice.setSelectedIndex(playerCreateMethod, true);
-						playerCreateMethodChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						adv.append(playerCreateMethodChoice);
-
-						// cache
-
-//#ifndef NO_AVATARS
-						avaCacheGauge = new Gauge(L[LAvatarsCacheThreshold], true, 20, avatarsCacheThreshold / 5);
-						avaCacheGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						adv.append(avaCacheGauge);
-//#endif
-
-						profileCacheGauge = new Gauge(L[LProfilesCacheThreshold], true, 30, peersCacheThreshold / 10);
-						profileCacheGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						adv.append(profileCacheGauge);
-
-						s = new StringItem(null, L[LClearCache], Item.BUTTON);
-						s.setDefaultCommand(clearCacheCmd);
-						s.setItemCommandListener(this);
-						s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-						adv.append(s);
-					}
-					s = new StringItem(null, L[LAdvanced_Settings], Item.BUTTON);
-					s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-					s.setItemCommandListener(this);
-					s.setDefaultCommand(settingsAdvCmd);
-					f.append(s);
-
-
-					// authorization
-
-					s = new StringItem(null, L[LAuthorization]);
-					s.setLayout(Item.LAYOUT_CENTER | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-					s.setFont(medBoldFont);
-					f.append(new Spacer(8, 8));
-					f.append(s);
-
-					s = new StringItem(null, L[LShowSessionCode], Item.BUTTON);
-					s.setDefaultCommand(exportSessionCmd);
-					s.setItemCommandListener(this);
-					s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-					f.append(s);
-
-					s = new StringItem(null, L[LLogout], Item.BUTTON);
-					s.setDefaultCommand(logoutCmd);
-					s.setItemCommandListener(this);
-					s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-					f.append(s);
-
-					f.append(new Spacer(8, 8));
-
-					s = new StringItem(null, L[LResetSettings], Item.BUTTON);
-					s.setDefaultCommand(resetCmd);
-					s.setItemCommandListener(this);
-					s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
-					f.append(s);
+					initSettingsForm();
 				} else {
 					updateTimeoutGauge.setLabel(L[longpoll ? LUpdatesTimeout : LUpdatesInterval]);
 				}
 
 				display(settingsForm);
-				if (blackberry && blackberryNetwork == -1) {
-					try {
-						display.setCurrentItem(networkChoice);
-					} catch (Exception ignored) {}
-				}
+//				if (blackberry && blackberryNetwork == -1) {
+//					try {
+//						display.setCurrentItem(networkChoice);
+//					} catch (Exception ignored) {}
+//				}
 				return;
 			}
 			if (c == backCmd) {
@@ -4562,6 +4225,7 @@ public class MP
 						boolean newLegacyUI = uiChoice.isSelected(i++);
 						if (newLegacyUI != legacyChatUI) {
 							legacyChatUI = newLegacyUI;
+							avatarSize = legacyChatUI ? lcduiAvatarSize : canvasAvatarSize;
 							if (chatsList != null && selfId != null) {
 								midlet.start(RUN_LOAD_FORM, mainDisplayable = mainChatsList());
 							}
@@ -4645,8 +4309,10 @@ public class MP
 						}
 //#endif
 
+//#ifdef NO_NOKIAUI
 						if (networkChoice != null)
 							blackberryNetwork = networkChoice.getSelectedIndex();
+//#endif
 
 						i = 0;
 //#ifndef NO_ZIP
@@ -4672,8 +4338,9 @@ public class MP
 						utf = advChoice.isSelected(i++);
 //#ifndef NO_FILE
 						chunkedUpload = advChoice.isSelected(i++);
-						bufferedRecord = advChoice.isSelected(i);
+						bufferedRecord = advChoice.isSelected(i++);
 //#endif
+						noTopics = advChoice.isSelected(i);
 
 						i = 0;
 						threadedImages = imagesChoice.isSelected(i++);
@@ -5462,6 +5129,18 @@ public class MP
 			confirmationParam = null;
 			return;
 		}
+//#ifdef NO_NOKIAUI
+		if (c == bbWifiCmd) {
+			blackberryNetwork = 1;
+			display(current);
+			return;
+		}
+		if (c == bbDataCmd) {
+			blackberryNetwork = 0;
+			display(current);
+			return;
+		}
+//#endif
 		if (c == backCmd || c == cancelCmd) {
 			// cancel dialogs
 			if (c == cancelCmd) {
@@ -6178,6 +5857,16 @@ public class MP
 	static void queueAvatar(String id, Object target) {
 //#ifndef NO_AVATARS
 		if (target == null || id == null || !loadAvatars) return;
+		if (userDefaultImg == null || chatDefaultImg == null) {
+			try {
+				userDefaultImg = resize(Image.createImage("/us.png"), avatarSize, avatarSize);
+				chatDefaultImg = resize(Image.createImage("/gr.png"), avatarSize, avatarSize);
+				if (roundAvatars) {
+					userDefaultImg = roundImage(userDefaultImg);
+					chatDefaultImg = roundImage(chatDefaultImg);
+				}
+			} catch (Throwable ignored) {}
+		}
 
 		JSONObject peer = getPeer(id, false);
 		if (peer != null) {
@@ -6411,6 +6100,432 @@ public class MP
 
 	// region UI builders
 
+	private void initSettingsForm() {
+		Form f = settingsForm = new Form(L[LSettings]);
+		f.addCommand(backCmd);
+		f.setCommandListener(this);
+		StringItem s;
+		int i;
+
+//#ifndef NO_LANGS
+		langChoice = new ChoiceGroup(L[LLanguage], Choice.POPUP, LANGS[1], null);
+		for (i = 0; i < LANGS[0].length; ++i) {
+			if (lang.equals(LANGS[0][i])) {
+				langChoice.setSelectedIndex(i, true);
+				break;
+			}
+		}
+		langChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+		f.append(langChoice);
+//#endif
+
+		// UI
+		{
+			Form ui = settingsUiForm = new Form(L[LSettings]);
+			ui.addCommand(backCmd);
+			ui.setCommandListener(this);
+
+//#ifndef NO_CHAT_CANVAS
+			themeChoice = new ChoiceGroup(L[LTheme], Choice.POPUP, THEMES[1], null);
+			for (i = 0; i < THEMES[0].length; ++i) {
+				if (theme.equals(THEMES[0][i])) {
+					themeChoice.setSelectedIndex(i, true);
+					break;
+				}
+			}
+			themeChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			ui.append(themeChoice);
+
+//#ifndef NO_FILE
+			wallpaperPathField = new TextField(L[LChatWallpaper], wallpaperPath, 500, TextField.ANY);
+			wallpaperPathField.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			ui.append(wallpaperPathField);
+
+			s = new StringItem(null, "...", Item.BUTTON);
+			s.setDefaultCommand(wallpaperPathCmd);
+			s.setItemCommandListener(this);
+			s.setLayout(Item.LAYOUT_LEFT | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			ui.append(s);
+//#endif
+//#endif
+
+			uiChoice = new ChoiceGroup("", Choice.MULTIPLE, new String[] {
+//#ifndef NO_CHAT_CANVAS
+					L[LLegacyUI],
+//#endif
+					L[LReversedChat],
+//#ifndef NO_CHAT_CANVAS
+					L[LChatAvatar],
+//#endif
+					L[LShowChatStatus],
+					L[LShowMedia],
+					L[LBuiltinImageViewer],
+					L[LLargeMusicCover],
+//#ifndef NO_CHAT_CANVAS
+//#ifndef NO_EMOJI
+					L[LShowEmoji],
+//#endif
+					L[LFastScrolling],
+//#endif
+					L[L12HourTimeFormat],
+			}, null);
+			i = 0;
+//#ifndef NO_CHAT_CANVAS
+			uiChoice.setSelectedIndex(i++, legacyChatUI);
+//#endif
+			uiChoice.setSelectedIndex(i++, reverseChat);
+//#ifndef NO_CHAT_CANVAS
+			uiChoice.setSelectedIndex(i++, chatAvatar);
+//#endif
+			uiChoice.setSelectedIndex(i++, chatStatus);
+			uiChoice.setSelectedIndex(i++, showMedia);
+			uiChoice.setSelectedIndex(i++, useView);
+			uiChoice.setSelectedIndex(i++, fullPlayerCover);
+//#ifndef NO_CHAT_CANVAS
+//#ifndef NO_EMOJI
+			uiChoice.setSelectedIndex(i++, emoji);
+//#endif
+			uiChoice.setSelectedIndex(i++, fastScrolling);
+//#endif
+			uiChoice.setSelectedIndex(i, time12);
+			uiChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			ui.append(uiChoice);
+
+			legacyUiChoice = new ChoiceGroup(L[LLegacyUISettings], Choice.MULTIPLE, new String[] {
+					L[LFocusNewMessages],
+					L[LChatTextField],
+			}, null);
+
+			i = 0;
+			legacyUiChoice.setSelectedIndex(i++, focusNewMessages);
+			legacyUiChoice.setSelectedIndex(i, chatField);
+			ui.append(legacyUiChoice);
+
+			photoSizeGauge = new Gauge(L[LThumbnailsSize], true, 64, Math.min(64, photoSize / 8));
+			photoSizeGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			ui.append(photoSizeGauge);
+
+			stickerPreviewSizeGauge = new Gauge(L[LStickerPreviewSize], true, 32, Math.min(32, stickerPreviewSize / 8));
+			stickerPreviewSizeGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			ui.append(stickerPreviewSizeGauge);
+
+			chatsGauge = new Gauge(L[LChatsCount], true, 50, chatsLimit);
+			chatsGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			ui.append(chatsGauge);
+
+			msgsGauge = new Gauge(L[LMessagesCount], true, 50, messagesLimit);
+			msgsGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			ui.append(msgsGauge);
+
+			chatsFontSizeCoice = new ChoiceGroup(L[LChatsListFontSize], Choice.POPUP, new String[] {
+					L[LDefault],
+					L[LSmall],
+					L[LMedium]
+			}, null);
+			chatsFontSizeCoice.setSelectedIndex(chatsListFontSize, true);
+			ui.append(chatsFontSizeCoice);
+
+//#ifndef NO_CHAT_CANVAS
+			textMethodChoice = new ChoiceGroup(L[LKeyboard], Choice.POPUP, new String[] {
+					L[LAuto],
+					"Nokia UI",
+					"j2mekeyboard",
+					L[LFullscreenTextBox]
+			}, null);
+			textMethodChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			textMethodChoice.setSelectedIndex(textMethod, true);
+			ui.append(textMethodChoice);
+
+			s = new StringItem(null, L[Lj2mekeyboardSettings]);
+			s.setLayout(Item.LAYOUT_LEFT | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			s.setFont(smallBoldFont);
+			ui.append(s);
+
+			s = new StringItem(null, L[LInputLanguages], Item.BUTTON);
+			s.setDefaultCommand(keyboardLanguagesCmd);
+			s.setItemCommandListener(this);
+			s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			ui.append(s);
+//#endif
+		}
+		s = new StringItem(null, L[LUI], Item.BUTTON);
+		s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+		s.setItemCommandListener(this);
+		s.setDefaultCommand(settingsUiCmd);
+		f.append(s);
+
+//#ifndef NO_NOTIFY
+		// Notifications
+		{
+			Form notif = settingsNotifForm = new Form(L[LSettings]);
+			notif.addCommand(backCmd);
+			notif.setCommandListener(this);
+
+			notifyChoice = new ChoiceGroup("", ChoiceGroup.MULTIPLE, new String[] {
+					L[LEnableNotifications],
+					L[LEnableSound],
+					L[LEnableVibration],
+			}, null);
+			notifyChoice.setSelectedIndex(0, notifications);
+			notifyChoice.setSelectedIndex(1, notifySound);
+			notifyChoice.setSelectedIndex(2, notifyVibrate);
+			notifyChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			notif.append(notifyChoice);
+
+			notifyMethodChoice = new ChoiceGroup(L[LNotificationMethod], ChoiceGroup.POPUP, new String[] {
+					L[LOff],
+					L[LAlertWindow],
+//#ifndef NO_NOKIAUI
+					"Nokia UI",
+					"Pigler API"
+//#endif
+			}, null);
+			notifyMethodChoice.setSelectedIndex(Math.min(notifyMethod, notifyMethodChoice.size() - 1), true);
+			notifyMethodChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			notif.append(notifyMethodChoice);
+
+			notificationVolumeGauge = new Gauge(L[LVolume], true, 100, notificationVolume);
+			notificationVolumeGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			notif.append(notificationVolumeGauge);
+
+			pushIntervalGauge = new Gauge(L[LPushInterval], true, 120, (int) (pushInterval / 1000));
+			pushIntervalGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			notif.append(pushIntervalGauge);
+
+			pushBgIntervalGauge = new Gauge(L[LPushBackgroundInterval], true, 120, (int) (pushBgInterval / 1000));
+			pushBgIntervalGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			notif.append(pushBgIntervalGauge);
+		}
+		s = new StringItem(null, L[LNotifications], Item.BUTTON);
+		s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+		s.setItemCommandListener(this);
+		s.setDefaultCommand(settingsNotifCmd);
+		f.append(s);
+//#endif
+
+		// Behavior
+		{
+			Form beh = settingsBehForm = new Form(L[LSettings]);
+			beh.addCommand(backCmd);
+			beh.setCommandListener(this);
+
+//#ifdef NO_NOKIAUI
+			if (blackberry) {
+				networkChoice = new ChoiceGroup(L[LNetworkAccess], Choice.POPUP, new String[] {
+						L[LMobileData],
+						L[LWiFi]
+				}, null);
+				networkChoice.setSelectedIndex(blackberryNetwork == -1 ? 0 : blackberryNetwork, true);
+				networkChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+				beh.append(networkChoice);
+			}
+//#endif
+
+			behChoice = new ChoiceGroup("", Choice.MULTIPLE, new String[] {
+//#ifndef NO_ZIP
+					L[LUseCompression],
+//#endif
+					L[LLoadMediaThumbnails],
+//#ifndef NO_AVATARS
+					L[LLoadAvatars],
+					L[LRoundAvatars],
+//#endif
+					L[LChatAutoUpdate],
+			}, null);
+			i = 0;
+//#ifndef NO_ZIP
+			behChoice.setSelectedIndex(i++, compress);
+//#endif
+			behChoice.setSelectedIndex(i++, loadThumbs);
+//#ifndef NO_AVATARS
+			behChoice.setSelectedIndex(i++, loadAvatars);
+			behChoice.setSelectedIndex(i++, roundAvatars);
+//#endif
+			behChoice.setSelectedIndex(i, chatUpdates);
+			behChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			beh.append(behChoice);
+
+			updateTimeoutGauge = new Gauge(L[longpoll ? LUpdatesTimeout : LUpdatesInterval], true, 20, updatesTimeout / 5);
+			updateTimeoutGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			beh.append(updateTimeoutGauge);
+
+//#ifndef NO_FILE
+			// downloads
+
+			downloadMethodChoice = new ChoiceGroup(L[LDownloadMethod], Choice.POPUP, new String[] {
+					L[LAlwaysAsk],
+					L[LInApp],
+					L[LWithBrowser]
+			}, null);
+			downloadMethodChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			downloadMethodChoice.setSelectedIndex(downloadMethod, true);
+			beh.append(downloadMethodChoice);
+
+			downloadPathField = new TextField(L[LDownloadPath], downloadPath, 500, TextField.ANY);
+			downloadPathField.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			beh.append(downloadPathField);
+
+			s = new StringItem(null, "...", Item.BUTTON);
+			s.setDefaultCommand(downloadPathCmd);
+			s.setItemCommandListener(this);
+			s.setLayout(Item.LAYOUT_LEFT | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			beh.append(s);
+//#endif
+
+//#ifndef NO_FILE
+			playMethodChoice = new ChoiceGroup(L[LPlaybackMethod], Choice.POPUP, new String[] {
+					L[LStream],
+					L[LCacheToFile]
+			}, null);
+			playMethodChoice.setSelectedIndex(playMethod, true);
+			playMethodChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			beh.append(playMethodChoice);
+//#endif
+
+//#ifndef NO_AVATARS
+			avaCacheChoice = new ChoiceGroup(L[LAvatarsCaching], Choice.POPUP, new String[] {
+					L[LDisabled],
+					L[LHoldInRAM],
+					L[LStore],
+					L[LHoldInRAMandStore]
+			}, null);
+			avaCacheChoice.setSelectedIndex(avatarsCache, true);
+			avaCacheChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			beh.append(avaCacheChoice);
+//#endif
+		}
+		s = new StringItem(null, L[LBehaviour], Item.BUTTON);
+		s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+		s.setItemCommandListener(this);
+		s.setDefaultCommand(settingsBehCmd);
+		f.append(s);
+
+		// Advanced
+		{
+			Form adv = settingsAdvForm = new Form(L[LSettings]);
+			adv.addCommand(backCmd);
+			adv.setCommandListener(this);
+
+
+			advChoice = new ChoiceGroup("", ChoiceGroup.MULTIPLE, new String[] {
+//#ifndef NO_CHAT_CANVAS
+					L[LForceKeyInput],
+//#endif
+					L[LLongpoll],
+					L[LWaitForPageToLoad],
+					L[LUseJSONStream],
+					L[LFormatText],
+					L[LParseLinks],
+					L[LKeepSessionAlive],
+					L[LUseUnicode],
+//#ifndef NO_FILE
+					L[LPartialUpload],
+					"Buffered voice recording", // TODO unlocalized
+//#endif
+					"Disable topics", // TODO unlocalized
+			}, null);
+			advChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			adv.append(advChoice);
+
+			i = 0;
+//#ifndef NO_CHAT_CANVAS
+			advChoice.setSelectedIndex(i++, forceKeyUI);
+//#endif
+			advChoice.setSelectedIndex(i++, longpoll);
+			advChoice.setSelectedIndex(i++, useLoadingForm);
+			advChoice.setSelectedIndex(i++, jsonStream);
+			advChoice.setSelectedIndex(i++, parseRichtext);
+			advChoice.setSelectedIndex(i++, parseLinks);
+			advChoice.setSelectedIndex(i++, keepAlive);
+			advChoice.setSelectedIndex(i++, utf);
+//#ifndef NO_FILE
+			advChoice.setSelectedIndex(i++, chunkedUpload);
+			advChoice.setSelectedIndex(i++, bufferedRecord);
+//#endif
+			advChoice.setSelectedIndex(i, noTopics);
+
+			// images
+
+			imagesChoice = new ChoiceGroup(L[LImages], Choice.MULTIPLE, new String[] {
+					L[LMultiThreadedLoading],
+//#ifndef NO_CHAT_CANVAS
+					L[LLazyLoading],
+//#endif
+			}, null);
+
+			i = 0;
+			imagesChoice.setSelectedIndex(i++, threadedImages);
+//#ifndef NO_CHAT_CANVAS
+			imagesChoice.setSelectedIndex(i, lazyLoading);
+//#endif
+			imagesChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			adv.append(imagesChoice);
+
+			// player
+
+			playerCreateMethodChoice = new ChoiceGroup(L[LPlayerCreationMethod], Choice.POPUP, new String[] {
+					L[LAuto],
+					L[LPassURL],
+					L[LPassConnectionStream]
+			}, null);
+			playerCreateMethodChoice.setSelectedIndex(playerCreateMethod, true);
+			playerCreateMethodChoice.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			adv.append(playerCreateMethodChoice);
+
+			// cache
+
+//#ifndef NO_AVATARS
+			avaCacheGauge = new Gauge(L[LAvatarsCacheThreshold], true, 20, avatarsCacheThreshold / 5);
+			avaCacheGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			adv.append(avaCacheGauge);
+//#endif
+
+			profileCacheGauge = new Gauge(L[LProfilesCacheThreshold], true, 30, peersCacheThreshold / 10);
+			profileCacheGauge.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			adv.append(profileCacheGauge);
+
+			s = new StringItem(null, L[LClearCache], Item.BUTTON);
+			s.setDefaultCommand(clearCacheCmd);
+			s.setItemCommandListener(this);
+			s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+			adv.append(s);
+		}
+		s = new StringItem(null, L[LAdvanced_Settings], Item.BUTTON);
+		s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+		s.setItemCommandListener(this);
+		s.setDefaultCommand(settingsAdvCmd);
+		f.append(s);
+
+
+		// authorization
+
+		s = new StringItem(null, L[LAuthorization]);
+		s.setLayout(Item.LAYOUT_CENTER | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+		s.setFont(medBoldFont);
+		f.append(new Spacer(8, 8));
+		f.append(s);
+
+		s = new StringItem(null, L[LShowSessionCode], Item.BUTTON);
+		s.setDefaultCommand(exportSessionCmd);
+		s.setItemCommandListener(this);
+		s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+		f.append(s);
+
+		s = new StringItem(null, L[LLogout], Item.BUTTON);
+		s.setDefaultCommand(logoutCmd);
+		s.setItemCommandListener(this);
+		s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+		f.append(s);
+
+		f.append(new Spacer(8, 8));
+
+		s = new StringItem(null, L[LResetSettings], Item.BUTTON);
+		s.setDefaultCommand(resetCmd);
+		s.setItemCommandListener(this);
+		s.setLayout(Item.LAYOUT_EXPAND | Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
+		f.append(s);
+	}
+
 	static Displayable mainChatsList() {
 		Displayable l;
 //#ifndef NO_CHAT_CANVAS
@@ -6443,7 +6558,7 @@ public class MP
 		writeTo = id;
 		replyTo = "0".equals(reply) ? null : reply;
 		edit = editId;
-		sendFile = null;
+		sendFile = file;
 		fwdPeer = fwdPeerId;
 		fwdMsg = fwdMsgId;
 
@@ -6468,7 +6583,7 @@ public class MP
 //#ifndef NO_FILE
 		// file
 
-		s = new StringItem(null, L[LFile_Prefix].concat(L[LNotSelected]));
+		s = new StringItem(null, L[LFile_Prefix].concat(file != null ? file : L[LNotSelected]));
 		s.setLayout(Item.LAYOUT_NEWLINE_BEFORE | Item.LAYOUT_NEWLINE_AFTER);
 		f.append(fileLabel = s);
 
@@ -6703,7 +6818,7 @@ public class MP
 	static void copy(String title, String text) {
 		TextBox t = new TextBox(title, text, Math.max(2000, text.length() + 1), TextField.ANY);
 		t.addCommand(backCmd);
-		t.addCommand(shareCmd);
+		if (user != null && !user.equals(text)) t.addCommand(shareCmd);
 //#ifndef NO_NOKIAUI
 		if (checkClass("com.nokia.mid.ui.Clipboard")) t.addCommand(copyCmd);
 //#endif
@@ -6799,7 +6914,9 @@ public class MP
 				((ViewCanvas) current).run();
 				return;
 			}
-			new ViewCanvas(text);
+			ViewCanvas c = new ViewCanvas(text);
+			MP.display(c);
+			c.run();
 			return;
 		}
 		Alert a = new Alert(L[Lmpgram]);
@@ -6815,6 +6932,91 @@ public class MP
 
 	static Alert errorAlert(Exception e) {
 		e.printStackTrace();
+
+		// human-readable explanation for common IO errors // TODO unlocalized
+		String url = null;
+		if (e instanceof APIException && ((APIException) e).cause != null) {
+			url = ((APIException) e).url;
+			e = ((APIException) e).cause;
+			e.printStackTrace();
+		}
+		String res = null;
+		String s = String.valueOf(e.toString());
+		if (s.indexOf("CertificateException") != -1 || s.indexOf("TLSIOException") != -1
+				|| s.indexOf("TLSAlertException") != -1
+				|| s.indexOf("K0") != -1 && (s.indexOf("K01dc") != -1 || s.indexOf("K01dd") != -1
+				|| s.indexOf("K01d5") != -1 || s.indexOf("K01e5") != -1 || s.indexOf("K01e6") != -1
+				|| s.indexOf("K01ef") != -1 || s.indexOf("K01f0") != -1
+				|| s.indexOf("K0328") != -1 || s.indexOf("K0329") != -1)) {
+			if (symbian || symbianJrt) {
+				res = "SSL/TLS connection failed. Make sure TLS patch is installed, correct date is set, and certificates are up to date.";
+			} else {
+				res = "SSL/TLS connection failed. Make sure server supports TLS 1.0, correct date is set and certificates are up to date.";
+			}
+		} else if (e instanceof IOException) {
+			String msg = e.getMessage();
+			if (msg != null) {
+				msg = msg.trim();
+				if (symbian || symbianJrt) {
+					if (msg.endsWith("-1")) {
+						res = "No connection found. Check network availability. If this error persists, find MPGram in Application manager, open Settings and set Default access point.";
+					} else if (msg.endsWith("-5")) {
+						res = "Failed to load some system component. Check installed patches or reboot.";
+					} else if (msg.endsWith("-33")) {
+						res = "Connection timed out. Try again.";
+					} else if (msg.endsWith("-34")) {
+						res = "Could not connect. Check network connection and try again.";
+					} else if (msg.endsWith("-36")) {
+						res = "Connection reset. Try again.";
+					} else if (msg.endsWith("-5120")) {
+						res = "Failed to resolve DNS name, check network connection or reboot the phone.";
+					}
+				} else if (series40 && msg.indexOf("Error in HTTP Operation") != -1) {
+					if (msg.indexOf("11") != -1) {
+						res = "Unsupported HTTP protocol version. Check server configuration.";
+					} else if (msg.indexOf("40") != -1) {
+						res = "Failed to resolve DNS name, check network connection or reboot the phone.";
+					} else if (msg.indexOf("52") != -1 || msg.indexOf("28") != -1) {
+						res = "Connection failed. Check network connection and try again.";
+					} else if (msg.indexOf("53") != -1) {
+						res = "Connection timed out. Try again.";
+					} else if (msg.indexOf("54") != -1) {
+						res = "Connection reset. Try again.";
+					} else if (msg.indexOf("60") != -1 || msg.indexOf("61") != -1) {
+						res = "SSL/TLS connection failed. Make sure server supports TLS 1.0, correct date is set and certificates are up to date.";
+					} else if (msg.indexOf("75") != -1 || msg.indexOf("50") != -1) {
+						res = "Destination unreachable. Check network connection.";
+					} else if (msg.indexOf("80") != -1 || msg.indexOf("81") != -1 || msg.indexOf("82") != -1 || msg.indexOf("83") != -1) {
+						res = "Network access point is not configured. Check connection settings.";
+					}
+				} else if (blackberry) {
+					if (msg.indexOf("Wi-Fi") != -1 || msg.indexOf("APN") != -1
+							|| msg.indexOf("Tunnel failed") != -1 || msg.indexOf("radio") != -1) {
+						// TODO suggest to change network mode
+						res = "Wrong network mode or no connection available. Check network access in behavior settings.";
+					}
+				} else if (System.getProperty("com.ibm.oti.configuration") != null) {
+					if (msg.indexOf("K00df") != -1) {
+						res = "Connection timed out. Try again.";
+					} else if (msg.indexOf("K01cd") != -1 || msg.indexOf("K01ce") != -1) {
+						res = "Failed to resolve DNS name, check network connection or reboot the phone.";
+					} else if (msg.indexOf("K01cf") != -1) {
+						res = "Connection failed. Check network connection and try again.";
+					}
+				} else if (msg.indexOf("No Response Entries Available") != -1) {
+					res = "Open connections limit is reached. Reboot the phone.";
+				}
+			}
+		}
+		if (res != null) {
+			StringBuffer sb = new StringBuffer();
+			sb.append(res).append(" \n\nDetails: \n").append(e);
+			if (url != null) {
+				sb.append(" on ").append(url);
+			}
+			return errorAlert(sb.toString());
+		}
+
 		if (!(e instanceof APIException)) {
 			return errorAlert(e == cancelException ? "Operation canceled" : e.toString());
 		}
@@ -6856,7 +7058,7 @@ public class MP
 			sb.append(" \nStack trace: \n").append(stackTrace);
 		}
 
-		Alert a = new Alert(symbian ? L[Lmpgram] : "");
+		Alert a = new Alert(symbian && !symbianJrt ? L[Lmpgram] : "");
 		a.setType(AlertType.ERROR);
 		a.setString(sb.toString());
 		a.setTimeout(4000);
@@ -7539,6 +7741,8 @@ public class MP
 
 			threadConnections.put(hc, in = openInputStream(hc));
 			res = readResponse(in, hc, c, url);
+		} catch (IOException e) {
+			throw new APIException(url, e);
 		} finally {
 			threadConnections.remove(thread);
 			if (hc != null) {
@@ -7605,7 +7809,7 @@ public class MP
 
 //			int contentLength = 0;
 //			if (text != null) {
-//				contentLength += 43 + 10 + boundaryLength + text.getBytes("UTF-8").length;
+//				contentLength += 43 + 10 + boundaryLength + text.getBytes(encoding).length;
 //			}
 			if (fileSrc != null) {
 				if (chunkedUpload) {
@@ -7617,7 +7821,7 @@ public class MP
 					file = (FileConnection) Connector.open((String) fileSrc);
 					fileTotal = (int) file.fileSize();
 				}
-//				contentLength += 55 + 1 + 10 + boundaryLength + file.getName().getBytes("UTF-8").length + fileTotal;
+//				contentLength += 55 + 1 + 10 + boundaryLength + file.getName().getBytes(encoding).length + fileTotal;
 			}
 //			contentLength += boundaryLength + 4;
 //			http.setRequestProperty("Content-Length", String.valueOf(contentLength));
@@ -7631,7 +7835,7 @@ public class MP
 					httpOut.write("Content-Disposition: form-data; name=\"text\"".getBytes());
 					httpOut.write(CRLF);
 					httpOut.write(CRLF);
-					byte[] b = text.getBytes("UTF-8");
+					byte[] b = text.getBytes(encoding);
 					httpOut.write(b);
 					httpOut.write(CRLF);
 				}
@@ -7649,9 +7853,9 @@ public class MP
 					httpOut.write(CRLF);
 					httpOut.write("Content-Disposition: form-data; name=\"file\"; filename=\"".getBytes());
 					if (file != null) {
-						httpOut.write(file.getName().getBytes("UTF-8"));
+						httpOut.write(file.getName().getBytes(encoding));
 					} else {
-						httpOut.write(((VoiceBufferStream) fileSrc).name.getBytes("UTF-8"));
+						httpOut.write(((VoiceBufferStream) fileSrc).name.getBytes(encoding));
 					}
 					httpOut.write((byte) '"');
 					httpOut.write(CRLF);
@@ -7735,6 +7939,8 @@ public class MP
 			} else {
 				res = parseJSON(readUtf(in, (int) hc.getLength()));
 			}
+		} catch (IOException e) {
+			throw new APIException(url, e);
 		} catch (RuntimeException e) {
 			if (c >= 400) {
 				String r = null;
@@ -7859,12 +8065,18 @@ public class MP
 
 	private static HttpConnection openHttpConnection(String url) throws IOException {
 		System.out.println(url);
+//#ifdef NO_NOKIAUI
 		if (blackberry && blackberryNetwork == 1) {
 			url = url.concat(";deviceside=true;interface=wifi");
 		}
+//#endif
 		boolean u = url.indexOf("method=updates") != -1
 				|| url.indexOf("method=notifications") != -1
 				|| url.indexOf(OTA_URL) != -1;
+		if (u && (System.getProperty("symbianhttppatch") != null
+				|| System.getProperty("symbianhttpspatch") != null)) {
+			url = url.concat(";nokia_timeout=".concat(Integer.toString(updatesTimeout).concat("000")));
+		}
 		HttpConnection hc = (HttpConnection) Connector.open(url, Connector.READ_WRITE, u);
 		hc.setRequestProperty("User-Agent", "mpgram4/".concat(version).concat(" (https://github.com/shinovon/mpgram-client)"));
 //#ifndef NO_ZIP

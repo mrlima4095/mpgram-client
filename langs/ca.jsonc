@@ -134,6 +134,7 @@
 	"Play_Item": "Reprodueix",
 	"RunBotAction": "Executa",
 	"SaveHere": "Desa aquí",
+	"MarkAsRead": "Mark as read", // Untranslated
 	
 	// Chat form commands
 	"WriteMessage": "Escriu missatge",
@@ -201,7 +202,6 @@
 	"Code": "Codi",
 	"CloudPassword": "Mot de pas de núvol",
 	"Captcha": "CAPTCHA",
-	"Auth_Btn": "Autoritza",
 	"InvalidCode_Alert": "Codi no vàlid!",
 	"CodeExpired_Alert": "Codi caducat!",
 	"Auth_Hint1": "(deixa en blanc si utilitzes mp.nnproject.cc o teu instància no té un mot de pas)",
@@ -209,7 +209,6 @@
 	"InvalidPhoneNumber_Alert": "Número de telèfon no vàlid!",
 	"InvalidCaptcha_Alert": "CAPTCHA no vàlid!",
 	"CloudPasswordEmpty_Alert": "Mot de pas de núvol no pot estar buida!",
-	"CreateNewSession_Btn": "Crea sessió nova",
 	"ImportSession_Btn": "Importa sessió existent",
 	"InvalidPassword_Alert": "Mot de pas no vàlid!",
 	"LoginDisabled_Alert": "Aquesta instància no admet creació de sessions amb API!",
@@ -396,7 +395,6 @@
 	"OlderMessages": "Missatges més vell",
 	"NewerMessages": "Missatges més nou",
 	"SavedMessages": "Missatges desats",
-	"SomeoneIsTyping": "Algú està escrivint...",
 	"Typing": "escrivint...",
 	"_isTyping": "% escrivint...",
 	"_areTyping": "% i % escrivint...",

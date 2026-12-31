@@ -134,6 +134,7 @@
 	"Play_Item": "Reproducir",
 	"RunBotAction": "Iniciar bot",
 	"SaveHere": "Guardar aquí",
+	"MarkAsRead": "Mark as read", // Untranslated
 	
 	// Chat form commands
 	"WriteMessage": "Escribir mensaje",
@@ -201,7 +202,6 @@
 	"Code": "Código",
 	"CloudPassword": "Contraseña 2FA",
 	"Captcha": "Codigo de la imagen",
-	"Auth_Btn": "Autorizar",
 	"InvalidCode_Alert": "Código inválido",
 	"CodeExpired_Alert": "Código caducado!",
 	"Auth_Hint1": "(deje vacío si usa mp.nnproject.cc o su instancia no tiene contraseña)",
@@ -209,7 +209,6 @@
 	"InvalidPhoneNumber_Alert": "¡Número de teléfono inválido!",
 	"InvalidCaptcha_Alert": "Captcha no válido!",
 	"CloudPasswordEmpty_Alert": "¡La contraseña de la nube no puede estar vacía!",
-	"CreateNewSession_Btn": "Crear nueva sesión",
 	"ImportSession_Btn": "Importar sesión existente",
 	"InvalidPassword_Alert": "¡Contraseña inválida!",
 	"LoginDisabled_Alert": "¡Esta instancia no admite la creación de sesiones con API!",
@@ -396,7 +395,6 @@
 	"OlderMessages": "Mensajes antiguos",
 	"NewerMessages": "Mensajes mas recientes",
 	"SavedMessages": "Mensajes guardados",
-	"SomeoneIsTyping": "Alguien está escribiendo...",
 	"Typing": "Escribiendo...",
 	"_isTyping": "% está escribiendo..",
 	"_areTyping": "% y % está escribiendo...",

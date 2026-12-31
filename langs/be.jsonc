@@ -134,6 +134,7 @@
 	"Play_Item": "Прайграць",
 	"RunBotAction": "Запусціць",
 	"SaveHere": "Захаваць сюды",
+	"MarkAsRead": "У прачытанае",
 	
 	// Chat form commands
 	"WriteMessage": "Напісаць паведамленне",
@@ -201,7 +202,6 @@
 	"Code": "Код",
 	"CloudPassword": "Воблачны пароль",
 	"Captcha": "Капча",
-	"Auth_Btn": "Упаўнаважыць",
 	"InvalidCode_Alert": "Памылковы код!",
 	"CodeExpired_Alert": "Код пратэрмінаваны!",
 	"Auth_Hint1": "(пакіньце пустым, калі выкарыстоўваецца mp.nnproject.cc або ваш экзэмпляр не мае пароля)",
@@ -209,7 +209,6 @@
 	"InvalidPhoneNumber_Alert": "Памылковы нумар тэлефона!",
 	"InvalidCaptcha_Alert": "Памылковая капча!",
 	"CloudPasswordEmpty_Alert": "Увядзіце воблачны пароль!",
-	"CreateNewSession_Btn": "Стварыць новы сеанс",
 	"ImportSession_Btn": "Імпартаваць існы сеанс",
 	"InvalidPassword_Alert": "Памылковы пароль!",
 	"LoginDisabled_Alert": "Гэты экзэмпляр сервера не падтрымлівае стварэнне сеанса праз API!",
@@ -396,7 +395,6 @@
 	"OlderMessages": "Старэйшыя паведамленні",
 	"NewerMessages": "Навейшыя паведамленні",
 	"SavedMessages": "Захаванае",
-	"SomeoneIsTyping": "Хтосьці піша…",
 	"Typing": "піша…",
 	"_isTyping": "% піша…",
 	"_areTyping": "% і % пішуць…",

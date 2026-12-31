@@ -161,6 +161,12 @@ public class ChatsCanvas extends MPCanvas {
 		MP.midlet.start(MP.RUN_LOAD_FORM, this);
 	}
 
+	void markAsRead() {
+		if (focusedItem instanceof UIDialog) {
+			focusedItem.menuAction(LMarkAsRead, true);
+		}
+	}
+
 	void select(UIDialog dialog) {
 		String id = dialog.id;
 
