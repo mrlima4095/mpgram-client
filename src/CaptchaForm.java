@@ -42,7 +42,7 @@ public class CaptchaForm extends MPForm {
 		
 		id = ((JSONObject) MP.api(url)).getString("captcha_id");
 		
-		Image img = MP.getImage(MP.instanceUrl.concat(MP.API_URL + "?v=" + MP.API_VERSION
+		Image img = MP.getImage(MP.instanceUrl.concat(MP.API_URL + "?v=" + MP.apiVersion
 				+ "&method=getCaptchaImg&captcha_id=".concat(id)));
 
 //#ifndef NO_AVATARS

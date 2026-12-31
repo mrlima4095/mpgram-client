@@ -187,6 +187,7 @@ public class MP
 	// region Settings
 
 	static String instanceUrl = DEFAULT_INSTANCE_URL;
+	static String apiVersion = API_VERSION;
 	private static String instancePassword;
 	private static int tzOffset;
 	static boolean useLoadingForm;
@@ -7683,13 +7684,29 @@ public class MP
 	// region Networking
 
 	static Object api(String url) throws IOException {
+		try {
+			return apiOnce(url);
+		} catch (APIException e) {
+			// Some instances still run API 12 and reject v=13 with "Unsupported API version".
+			if ("13".equals(apiVersion) && e.response instanceof JSONObject
+					&& ((JSONObject) e.response).has("error")
+					&& "Unsupported API version".equals(
+							((JSONObject) ((JSONObject) e.response).getObject("error")).getString("message", null))) {
+				apiVersion = "12";
+				return apiOnce(url);
+			}
+			throw e;
+		}
+	}
+
+	private static Object apiOnce(String url) throws IOException {
 		Object res;
 
 		HttpConnection hc = null;
 		InputStream in = null;
 		Thread thread = Thread.currentThread();
 		try {
-			String t = instanceUrl.concat(API_URL + "?v=" + API_VERSION + "&method=").concat(url);
+			String t = instanceUrl.concat(API_URL + "?v=" + apiVersion + "&method=").concat(url);
 			try {
 				while (closingConnections.size() != 0) {
 					System.out.println("wait " + closingConnections);
@@ -7800,7 +7817,7 @@ public class MP
 		if (!sending) throw cancelException;
 
 		try {
-			http = openHttpConnection(instanceUrl.concat(API_URL + "?v=" + API_VERSION + "&method=").concat(url));
+			http = openHttpConnection(instanceUrl.concat(API_URL + "?v=" + apiVersion + "&method=").concat(url));
 			if (chunkedUpload && http.getClass().getName().indexOf("com.nokia.mj.impl.http.HttpConnectionNative") != -1) {
 				chunkedUpload = false;
 			}
